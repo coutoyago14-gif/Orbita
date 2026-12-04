@@ -103,9 +103,9 @@
     if(!targetId || targetId===currentUser.id) return;
     const {data: target,error}=await supabase.from("profiles").select("is_private").eq("id",targetId).single();
     if(error) return toast("Não foi possível consultar o perfil.");
-    const {data:existing}=await supabase.from("follows").select("following_id").eq("follower_id",currentUser.id).eq("following_id",targetId).maybeSingle();
+    const {data:existing}=await supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",targetId).maybeSingle();
     if(existing){
-      const {error:removeError}=await supabase.from("follows").delete().eq("follower_id",currentUser.id).eq("following_id",targetId);
+      const {error:removeError}=await supabase.from("followers").delete().eq("follower_id",currentUser.id).eq("following_id",targetId);
       if(removeError)toast("Não foi possível deixar de seguir.");else{if(button){button.textContent="Seguir";button.disabled=false;}toast("Você deixou de seguir.");}
       return;
     }
@@ -156,8 +156,8 @@
     const {data:user,error}=await supabase.from("profiles").select("id,display_name,username,bio,avatar_url,is_private").eq("id",userId).single();
     if(error){console.error("Erro ao abrir perfil:",error);box.innerHTML=`<div class="empty">Não foi possível carregar este perfil (${escapeHTML(error.code||"erro")}). Verifique o acesso no Supabase.</div>`;return;}
     const {data:posts}=await supabase.from("posts").select("id,content,image_url,created_at").eq("author_id",userId).order("created_at",{ascending:false}).limit(12);
-    const {count:followers}=await supabase.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",userId);
-    const {count:following}=await supabase.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",userId);
+    const {count:followers}=await supabase.from("followers").select("follower_id",{count:"exact",head:true}).eq("following_id",userId);
+    const {count:following}=await supabase.from("followers").select("following_id",{count:"exact",head:true}).eq("follower_id",userId);
     const own=userId===currentUser.id;
     box.innerHTML=`<div class="avatar large">${user.avatar_url?`<img class="avatar-img" src="${escapeHTML(user.avatar_url)}" alt="Foto de ${escapeHTML(user.display_name)}">`:escapeHTML(initials(user.display_name))}</div><h2>${escapeHTML(user.display_name)}</h2><p>@${escapeHTML(user.username)} ${user.is_private?"🔒 Perfil privado":""}</p><p>${escapeHTML(user.bio||"")}</p><div>${followers||0} seguidores · ${following||0} seguindo</div>${!own?`<div class="profile-modal-actions"><button class="primary" id="profileFollowBtn">Seguir</button><button class="ghost" id="profileMessageBtn">Mensagem</button></div>`:""}<h3>Publicações</h3>${posts?.length?posts.map(p=>`<div class="profile-modal-post">${escapeHTML(p.content)}${p.image_url?`<img class="post-image" src="${escapeHTML(p.image_url)}">`:""}<small>${new Date(p.created_at).toLocaleDateString("pt-BR")}</small></div>`).join(""):'<div class="empty">Nenhuma publicação visível.</div>'}`;
     if(!own){$("profileFollowBtn").onclick=()=>followUser(userId,$("profileFollowBtn"));$("profileMessageBtn").onclick=()=>{modal.classList.add("hidden");openChat(userId,user.display_name);};}
@@ -201,7 +201,7 @@
     if(error){box.innerHTML='<div class="empty">Execute social.sql no Supabase para ativar solicitações.</div>';return;}
     if(!data?.length){box.innerHTML='<div class="empty">Nenhuma solicitação pendente.</div>';return;}
     box.innerHTML=data.map(r=>`<div class="request-card"><div><strong>${escapeHTML(r.requester?.display_name||"Pessoa")}</strong><small>@${escapeHTML(r.requester?.username||"usuario")}</small></div><button class="primary accept-request" data-accept="${r.id}" data-user="${r.requester_id}">Aceitar</button><button class="ghost reject-request" data-reject="${r.id}">Excluir</button></div>`).join("");
-    box.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("follow_requests").delete().eq("id",b.dataset.accept);if(error)return toast("Erro ao aceitar.");const {error:e2}=await supabase.from("follows").insert({follower_id:b.dataset.user,following_id:currentUser.id});if(e2)toast("Não foi possível aceitar.");loadRequests();});
+    box.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("follow_requests").delete().eq("id",b.dataset.accept);if(error)return toast("Erro ao aceitar.");const {error:e2}=await supabase.from("followers").insert({follower_id:b.dataset.user,following_id:currentUser.id});if(e2)toast("Não foi possível aceitar.");loadRequests();});
     box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("follow_requests").delete().eq("id",b.dataset.reject);if(error)toast("Erro ao excluir solicitação.");else loadRequests();});
   }
   async function loadConversations(){
