@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="ÓRBITA — uma rede social com inteligência artificial no centro.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <title>ÓRBITA — Conecte ideias</title>
 </head>
 <body>
@@ -57,6 +57,7 @@
           <nav>
             <button class="nav-item active" data-panel="feed">⌂ <span>Início</span></button>
             <button class="nav-item" data-panel="profile">◉ <span>Meu perfil</span></button>
+            <button class="nav-item" data-panel="news">✦ <span>Notícias</span></button>
             <button class="nav-item" data-panel="social">♧ <span>Solicitações</span></button>
             <button class="nav-item" data-panel="messages">✉ <span>Mensagens</span><b id="messageBadge" class="nav-badge hidden">0</b></button>
             <button class="nav-item" data-panel="search">⌕ <span>Pesquisar</span></button>
@@ -84,6 +85,19 @@
             <div id="feed" class="feed"><div class="empty">Carregando publicações…</div></div>
           </div>
 
+          <div id="newsPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">O MUNDO EM TEMPO REAL</div><h2>Notícias</h2></div><button id="refreshNewsBtn" class="ghost">↻ Atualizar</button></div>
+            <p class="news-intro">Informação em um espaço separado das publicações da comunidade.</p>
+            <div class="news-categories" role="group" aria-label="Categorias de notícias">
+              <button class="news-category active" data-news="world">Mundo</button>
+              <button class="news-category" data-news="brasil">Brasil</button>
+              <button class="news-category" data-news="technology">Tecnologia</button>
+              <button class="news-category" data-news="science">Ciência</button>
+              <button class="news-category" data-news="business">Economia</button>
+            </div>
+            <div id="newsList" class="news-list"><div class="empty">Carregando notícias…</div></div>
+            <p class="news-disclaimer">As notícias são obtidas de fontes externas. Confira a matéria original no site do veículo.</p>
+          </div>
           <div id="socialPanel" class="hidden">
             <div class="page-heading"><div><div class="eyebrow">CONEXÕES</div><h2>Solicitações</h2></div></div>
             <div id="requestsList" class="feed"><div class="empty">Carregando solicitações…</div></div>
@@ -110,6 +124,7 @@
           </div>
           <div id="profilePanel" class="hidden">
             <div class="page-heading"><div><div class="eyebrow">SEU ESPAÇO</div><h2>Meu perfil</h2></div></div>
+            <div id="myProfileStats" class="my-profile-stats"><div class="my-stat"><strong>—</strong><small>Publicações</small></div><div class="my-stat"><strong>—</strong><small>Seguidores</small></div><div class="my-stat"><strong>—</strong><small>Seguindo</small></div></div>
             <form id="profileForm" class="profile-card">
               <div class="avatar large" id="profileAvatar">O</div>
               <label class="photo-label">Foto de perfil<input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small>JPG, PNG, WEBP ou GIF · até 5 MB</small></label>
@@ -120,6 +135,8 @@
               <button class="primary" type="submit">Salvar perfil</button>
               <p id="profileMessage" class="message"></p>
             </form>
+            <div id="myProfileFeed" class="my-profile-feed"><h3>Minhas publicações</h3><div class="empty">Carregando…</div></div>
+            <div class="my-ai-card"><div class="ai-icon">✦</div><div><strong>Minha IA</strong><p>Seu espaço de inteligência artificial está em desenvolvimento.</p><span class="status-pill">EM DESENVOLVIMENTO</span></div></div>
           </div>
         </section>
 
@@ -138,7 +155,6 @@
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script>
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
   </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   const publicKey = String(cfg.SUPABASE_ANON_KEY || "").trim();
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(projectUrl) &&
     publicKey.length > 20 && !publicKey.includes("COLE_AQUI");
-  let supabase = null, currentUser = null, authMode = "login", profile = null, selectedPostImage = null, activeChatUser = null;
+  let supabase = null, currentUser = null, authMode = "login", profile = null, selectedPostImage = null, activeChatUser = null, activeConversationId = null;
 
   const escapeHTML = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const initials = (s="O") => (s.trim()[0] || "O").toUpperCase();
@@ -99,26 +99,81 @@
   }
 
 
-  async function followUser(targetId, button) {
-    if(!targetId || targetId===currentUser.id) return;
-    const {data: target,error}=await supabase.from("profiles").select("is_private").eq("id",targetId).single();
-    if(error) return toast("Não foi possível consultar o perfil.");
-    const {data:existing}=await supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",targetId).maybeSingle();
-    if(existing){
-      const {error:removeError}=await supabase.from("followers").delete().eq("follower_id",currentUser.id).eq("following_id",targetId);
-      if(removeError)toast("Não foi possível deixar de seguir.");else{if(button){button.textContent="Seguir";button.disabled=false;}toast("Você deixou de seguir.");}
-      return;
-    }
-    if(target?.is_private){
-      const {data:request}=await supabase.from("follow_requests").select("id").eq("requester_id",currentUser.id).eq("target_id",targetId).maybeSingle();
-      if(request){const {error:cancelError}=await supabase.from("follow_requests").delete().eq("id",request.id);if(cancelError)toast("Não foi possível cancelar.");else{if(button){button.textContent="Seguir";button.disabled=false;}toast("Solicitação cancelada.");}return;}
-    }
-    const table=target?.is_private?"follow_requests":"follows";
-    const payload=table==="follows"?{follower_id:currentUser.id,following_id:targetId}:{requester_id:currentUser.id,target_id:targetId};
-    const {error:insertError}=await supabase.from(table).insert(payload);
-    if(insertError) toast(insertError.code==="23505"?"Você já segue ou solicitou esse perfil.":"Não foi possível seguir.");
-    else { if(button){button.textContent=target.is_private?"Solicitado":"Seguindo";button.disabled=false;} toast(target.is_private?"Solicitação enviada.":"Agora você está seguindo."); }
+
+  async function getFollowState(userId){
+    if(!currentUser || !userId) return {iFollow:false,theyFollow:false,mutual:false};
+    const [out,back] = await Promise.all([
+      supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",userId).maybeSingle(),
+      supabase.from("followers").select("follower_id").eq("follower_id",userId).eq("following_id",currentUser.id).maybeSingle()
+    ]);
+    if(out.error || back.error) throw (out.error || back.error);
+    const iFollow=!!out.data, theyFollow=!!back.data;
+    return {iFollow,theyFollow,mutual:iFollow&&theyFollow};
   }
+
+  async function loadOwnProfileExtras(){
+    if(!currentUser) return;
+    const stats=$("myProfileStats"), feed=$("myProfileFeed");
+    const [p,f,g,posts]=await Promise.all([
+      supabase.from("posts").select("id",{count:"exact",head:true}).eq("author_id",currentUser.id),
+      supabase.from("followers").select("follower_id",{count:"exact",head:true}).eq("following_id",currentUser.id),
+      supabase.from("followers").select("following_id",{count:"exact",head:true}).eq("follower_id",currentUser.id),
+      supabase.from("posts").select("id,content,image_url,created_at").eq("author_id",currentUser.id).order("created_at",{ascending:false}).limit(20)
+    ]);
+    if(stats){
+      stats.innerHTML=`<div class="my-stat"><strong>${p.count||0}</strong><small>Publicações</small></div><div class="my-stat"><strong>${f.count||0}</strong><small>Seguidores</small></div><div class="my-stat"><strong>${g.count||0}</strong><small>Seguindo</small></div>`;
+    }
+    if(feed){
+      if(posts.error){
+        feed.innerHTML='<div class="empty">Não foi possível carregar suas publicações.</div>';
+      }else{
+        feed.innerHTML='<h3>Minhas publicações</h3>'+(posts.data?.length?posts.data.map(x=>`<article class="profile-modal-post"><p>${escapeHTML(x.content||"")}</p>${x.image_url?`<img class="post-image" src="${escapeHTML(x.image_url)}">`:""}<small>${new Date(x.created_at).toLocaleDateString("pt-BR")}</small></article>`).join(""):'<div class="empty">Você ainda não publicou nada.</div>');
+      }
+    }
+  }
+
+  async function followUser(targetId, button) {
+    if(!targetId || !currentUser || targetId===currentUser.id) return;
+    if(button) button.disabled=true;
+    try{
+      const {data:target,error}=await supabase.from("profiles").select("is_private").eq("id",targetId).single();
+      if(error) throw error;
+
+      const {data:existing,error:readError}=await supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",targetId).maybeSingle();
+      if(readError) throw readError;
+
+      if(existing){
+        const {error}=await supabase.from("followers").delete().eq("follower_id",currentUser.id).eq("following_id",targetId);
+        if(error) throw error;
+        toast("Você deixou de seguir.");
+        return;
+      }
+
+      if(target.is_private){
+        const {data:request,error}=await supabase.from("follow_requests").select("id").eq("requester_id",currentUser.id).eq("target_id",targetId).maybeSingle();
+        if(error) throw error;
+        if(request){
+          const {error}=await supabase.from("follow_requests").delete().eq("id",request.id);
+          if(error) throw error;
+          toast("Solicitação cancelada.");
+          return;
+        }
+        const {error:insertError}=await supabase.from("follow_requests").insert({requester_id:currentUser.id,target_id:targetId});
+        if(insertError) throw insertError;
+        toast("Solicitação enviada.");
+      }else{
+        const {error}=await supabase.from("followers").insert({follower_id:currentUser.id,following_id:targetId});
+        if(error) throw error;
+        toast("Agora você está seguindo.");
+      }
+    }catch(error){
+      console.error("Erro ao seguir:",error);
+      toast("Não foi possível atualizar o seguimento. Verifique sua conexão.");
+    }finally{
+      if(button) button.disabled=false;
+    }
+  }
+
   async function loadStories(){
     const box=$("storiesRow");if(!box)return;
     const {data,error}=await supabase.from("stories").select("id,user_id,content,image_url,created_at,expires_at,author:profiles!stories_user_id_fkey(display_name,username,avatar_url)").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
@@ -150,33 +205,101 @@
     };showStory();modal.classList.remove("hidden");
   }
   async function openPublicProfile(userId){
-    if(!userId)return;
+    if(!userId || !currentUser)return;
     const modal=$("profileModal"),box=$("publicProfileContent");
-    box.innerHTML='<div class="empty">Carregando perfil…</div>';modal.classList.remove("hidden");
+    box.innerHTML='<div class="empty">Carregando perfil…</div>';
+    modal.classList.remove("hidden");
+
     const {data:user,error}=await supabase.from("profiles").select("id,display_name,username,bio,avatar_url,is_private").eq("id",userId).single();
-    if(error){console.error("Erro ao abrir perfil:",error);box.innerHTML=`<div class="empty">Não foi possível carregar este perfil (${escapeHTML(error.code||"erro")}). Verifique o acesso no Supabase.</div>`;return;}
+    if(error){console.error(error);box.innerHTML='<div class="empty">Não foi possível carregar o perfil.</div>';return;}
+
+    const own=userId===currentUser.id;
     const {data:posts}=await supabase.from("posts").select("id,content,image_url,created_at").eq("author_id",userId).order("created_at",{ascending:false}).limit(12);
     const {count:followers}=await supabase.from("followers").select("follower_id",{count:"exact",head:true}).eq("following_id",userId);
     const {count:following}=await supabase.from("followers").select("following_id",{count:"exact",head:true}).eq("follower_id",userId);
-    const own=userId===currentUser.id;
-    box.innerHTML=`<div class="avatar large">${user.avatar_url?`<img class="avatar-img" src="${escapeHTML(user.avatar_url)}" alt="Foto de ${escapeHTML(user.display_name)}">`:escapeHTML(initials(user.display_name))}</div><h2>${escapeHTML(user.display_name)}</h2><p>@${escapeHTML(user.username)} ${user.is_private?"🔒 Perfil privado":""}</p><p>${escapeHTML(user.bio||"")}</p><div>${followers||0} seguidores · ${following||0} seguindo</div>${!own?`<div class="profile-modal-actions"><button class="primary" id="profileFollowBtn">Seguir</button><button class="ghost" id="profileMessageBtn">Mensagem</button></div>`:""}<h3>Publicações</h3>${posts?.length?posts.map(p=>`<div class="profile-modal-post">${escapeHTML(p.content)}${p.image_url?`<img class="post-image" src="${escapeHTML(p.image_url)}">`:""}<small>${new Date(p.created_at).toLocaleDateString("pt-BR")}</small></div>`).join(""):'<div class="empty">Nenhuma publicação visível.</div>'}`;
-    if(!own){$("profileFollowBtn").onclick=()=>followUser(userId,$("profileFollowBtn"));$("profileMessageBtn").onclick=()=>{modal.classList.add("hidden");openChat(userId,user.display_name);};}
+
+    let iFollow=false,theyFollow=false,pending=false;
+
+    if(!own){
+      const {data:out,error:e1}=await supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",userId).maybeSingle();
+      const {data:back,error:e2}=await supabase.from("followers").select("follower_id").eq("follower_id",userId).eq("following_id",currentUser.id).maybeSingle();
+
+      if(e1||e2){
+        console.error(e1||e2);
+        box.innerHTML='<div class="empty">Erro ao consultar seguimentos.</div>';
+        return;
+      }
+
+      iFollow=!!out;
+      theyFollow=!!back;
+
+
+      if(user.is_private&&!iFollow){
+        const {data:req,error:er}=await supabase.from("follow_requests").select("id").eq("requester_id",currentUser.id).eq("target_id",userId).maybeSingle();
+        if(er){console.error(er);return;}
+        pending=!!req;
+      }
+    }
+
+    const label=iFollow?"Deixar de seguir":pending?"Solicitação enviada":"Seguir";
+    const mutual=iFollow&&theyFollow;
+
+    box.innerHTML=`<div class="avatar large">${user.avatar_url?`<img class="avatar-img" src="${escapeHTML(user.avatar_url)}">`:escapeHTML(initials(user.display_name))}</div><h2>${escapeHTML(user.display_name)}</h2><p>@${escapeHTML(user.username)} ${user.is_private?"🔒 Perfil privado":""}</p><p>${escapeHTML(user.bio||"")}</p><div>${followers||0} seguidores · ${following||0} seguindo</div>${!own?`<div class="profile-modal-actions"><button class="primary" id="profileFollowBtn" ${pending?"disabled":""}>${label}</button><button class="ghost" id="profileMessageBtn" ${mutual?"":"disabled"}>${mutual?"Mensagem":"Mensagem (sigam-se mutuamente)"}</button></div>`:""}<h3>Publicações</h3>${posts?.length?posts.map(p=>`<div class="profile-modal-post">${escapeHTML(p.content)}${p.image_url?`<img class="post-image" src="${escapeHTML(p.image_url)}">`:""}<small>${new Date(p.created_at).toLocaleDateString("pt-BR")}</small></div>`).join(""):'<div class="empty">Nenhuma publicação visível.</div>'}`;
+
+    if(!own){
+      $("profileFollowBtn").onclick=async()=>{
+        await followUser(userId,$("profileFollowBtn"));
+        await openPublicProfile(userId);
+      };
+      if(mutual){
+        $("profileMessageBtn").onclick=()=>{
+          modal.classList.add("hidden");
+          openChat(userId,user.display_name);
+        };
+      }
+    }
   }
   $("closeProfileModal").onclick=()=> $("profileModal").classList.add("hidden");
   $("profileModal").onclick=e=>{if(e.target===$("profileModal"))$("profileModal").classList.add("hidden");};
   $("closeStoryModal").onclick=()=> $("storyModal").classList.add("hidden");
   $("storyModal").onclick=e=>{if(e.target===$("storyModal"))$("storyModal").classList.add("hidden");};
+
   async function searchUsers(query){
-    const box=$("searchResults");const q=query.trim().replace(/^@/,"");
+    const box=$("searchResults");
+    const q=query.trim().replace(/^@/,"");
     if(q.length<2){box.innerHTML='<div class="empty">Digite pelo menos 2 caracteres.</div>';return;}
     const {data,error}=await supabase.from("profiles").select("id,display_name,username,avatar_url,is_private").or(`display_name.ilike.%${q}%,username.ilike.%${q}%`).neq("id",currentUser.id).limit(30);
     if(error){box.innerHTML='<div class="empty">Não foi possível pesquisar usuários.</div>';return;}
     if(!data?.length){box.innerHTML='<div class="empty">Nenhuma pessoa encontrada.</div>';return;}
-    box.innerHTML=data.map(u=>`<div class="search-result"><div class="avatar">${escapeHTML(initials(u.display_name))}</div><div class="result-info"><strong>${escapeHTML(u.display_name)}</strong><small>@${escapeHTML(u.username)}${u.is_private?" · Perfil privado":""}</small></div><button class="ghost follow-btn" data-follow="${u.id}">Seguir</button><button class="ghost dm-btn" data-dm="${u.id}" data-name="${escapeHTML(u.display_name)}">Mensagem</button></div>`).join("");
-    box.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>followUser(b.dataset.follow,b));
-    box.querySelectorAll(".result-info").forEach((el,i)=>el.onclick=()=>openPublicProfile(data[i].id));
+
+    const ids=data.map(u=>u.id);
+    const [out,back,requests]=await Promise.all([
+      supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).in("following_id",ids),
+      supabase.from("followers").select("follower_id").eq("following_id",currentUser.id).in("follower_id",ids),
+      supabase.from("follow_requests").select("target_id").eq("requester_id",currentUser.id).in("target_id",ids)
+    ]);
+    if(out.error||back.error||requests.error){
+      console.error(out.error||back.error||requests.error);
+      box.innerHTML='<div class="empty">Erro ao consultar seus seguimentos.</div>';return;
+    }
+    const following=new Set((out.data||[]).map(x=>x.following_id));
+    const followers=new Set((back.data||[]).map(x=>x.follower_id));
+    const pending=new Set((requests.data||[]).map(x=>x.target_id));
+
+    box.innerHTML=data.map(u=>{
+      const i=following.has(u.id), mutual=i&&followers.has(u.id), wait=pending.has(u.id);
+      const label=i?"Deixar de seguir":wait?"Solicitado": "Seguir";
+      return `<div class="search-result"><div class="avatar">${u.avatar_url?`<img class="avatar-img" src="${escapeHTML(u.avatar_url)}">`:escapeHTML(initials(u.display_name))}</div><div class="result-info" data-open-profile="${u.id}"><strong>${escapeHTML(u.display_name)}</strong><small>@${escapeHTML(u.username)}${u.is_private?" · Perfil privado":""}</small></div><button class="ghost follow-btn" data-follow="${u.id}" ${wait?"disabled":""}>${label}</button><button class="ghost dm-btn" data-dm="${u.id}" data-name="${escapeHTML(u.display_name)}" ${mutual?"":"disabled"}>${mutual?"Mensagem":"Mensagem (sigam-se)"}</button></div>`;
+    }).join("");
+
+    box.querySelectorAll("[data-follow]").forEach(b=>b.onclick=async()=>{
+      await followUser(b.dataset.follow,b);
+      await searchUsers(query);
+    });
+    box.querySelectorAll("[data-open-profile]").forEach(el=>el.onclick=()=>openPublicProfile(el.dataset.openProfile));
     box.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>openChat(b.dataset.dm,b.dataset.name));
   }
+
   async function loadNotifications(){
     const box=$("notificationsList");
     const {data,error}=await supabase.from("notifications").select("id,actor_id,kind,message,target_id,created_at,read_at,actor:profiles!notifications_actor_id_fkey(display_name,username)").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
@@ -189,11 +312,22 @@
   function setNotificationBadge(count){const b=$("notificationBadge");b.textContent=count>99?"99+":String(count);b.classList.toggle("hidden",!count);}
   async function refreshNotificationCounts(){
     if(!currentUser)return;
-    const {count}=await supabase.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).is("read_at",null);
+
+    const {count}=await supabase.from("notifications")
+      .select("id",{count:"exact",head:true})
+      .eq("recipient_id",currentUser.id)
+      .is("read_at",null);
+
     setNotificationBadge(count||0);
-    const {count:messageCount}=await supabase.from("messages").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).is("read_at",null);const badge=$("messageBadge");badge.textContent=messageCount>99?"99+":String(messageCount);badge.classList.toggle("hidden",!messageCount);
-  }
-  $("searchForm").addEventListener("submit",e=>{e.preventDefault();searchUsers($("searchInput").value);});
+
+    const badge=$("messageBadge");
+    if(badge){
+      badge.textContent="";
+      badge.classList.add("hidden");
+    }
+}
+
+$("searchForm").addEventListener("submit",e=>{e.preventDefault();searchUsers($("searchInput").value);});
   $("markNotificationsRead").addEventListener("click",async()=>{const {error}=await supabase.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",currentUser.id).is("read_at",null);if(error)toast("Não foi possível marcar como lidas.");else{toast("Notificações marcadas como lidas.");loadNotifications();}});
   async function loadRequests(){
     const box=$("requestsList");
@@ -204,31 +338,211 @@
     box.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("follow_requests").delete().eq("id",b.dataset.accept);if(error)return toast("Erro ao aceitar.");const {error:e2}=await supabase.from("followers").insert({follower_id:b.dataset.user,following_id:currentUser.id});if(e2)toast("Não foi possível aceitar.");loadRequests();});
     box.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("follow_requests").delete().eq("id",b.dataset.reject);if(error)toast("Erro ao excluir solicitação.");else loadRequests();});
   }
-  async function loadConversations(){
+
+  async function getOrCreateConversation(userId){
+    const [user1,user2]=[currentUser.id,userId].sort();
+
+    const {data:existing,error:readError}=await supabase
+      .from("conversations")
+      .select("id")
+      .eq("user1",user1)
+      .eq("user2",user2)
+      .maybeSingle();
+
+    if(readError)throw readError;
+    if(existing)return existing.id;
+
+    const {data:created,error:createError}=await supabase
+      .from("conversations")
+      .insert({user1,user2})
+      .select("id")
+      .single();
+
+    if(!createError)return created.id;
+
+    if(createError.code==="23505"){
+      const {data:again,error:againError}=await supabase
+        .from("conversations")
+        .select("id")
+        .eq("user1",user1)
+        .eq("user2",user2)
+        .single();
+
+      if(!againError&&again)return again.id;
+    }
+
+    throw createError;
+}
+
+async function loadConversations(){
     const box=$("conversationList");
-    const {data,error}=await supabase.from("messages").select("sender_id,recipient_id,created_at,content").or(`sender_id.eq.${currentUser.id},recipient_id.eq.${currentUser.id}`).order("created_at",{ascending:false}).limit(100);
-    if(error){box.innerHTML='<div class="empty">Execute social.sql no Supabase para ativar mensagens privadas.</div>';return;}
-    const ids=[...new Set((data||[]).map(m=>m.sender_id===currentUser.id?m.recipient_id:m.sender_id))];
-    if(!ids.length){box.innerHTML='<div class="empty">Você ainda não tem conversas.</div>';return;}
-    const {data:users}=await supabase.from("profiles").select("id,display_name,username").in("id",ids);
-    box.innerHTML=(users||[]).map(u=>`<button class="conversation-item" data-chat="${u.id}" data-name="${escapeHTML(u.display_name)}"><strong>${escapeHTML(u.display_name)}</strong><small>@${escapeHTML(u.username)}</small></button>`).join("");
-    box.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>openChat(b.dataset.chat,b.dataset.name));
-  }
-  async function openChat(userId,name){
-    activeChatUser=userId;show("messagesPanel",true);show("feedPanel",false);show("profilePanel",false);show("socialPanel",false);show("searchPanel",false);show("notificationsPanel",false);
-    $("chatHeader").textContent=name||"Conversa privada";show("messageForm",true);await loadChatMessages();
-    document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.panel==="messages"));
-  }
-  async function loadChatMessages(){
-    if(!activeChatUser)return;
-    await supabase.from("messages").update({read_at:new Date().toISOString()}).eq("sender_id",activeChatUser).eq("recipient_id",currentUser.id).is("read_at",null);
-    const {data,error}=await supabase.from("messages").select("id,sender_id,content,created_at").or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${activeChatUser}),and(sender_id.eq.${activeChatUser},recipient_id.eq.${currentUser.id})`).order("created_at",{ascending:true}).limit(100);
-    const box=$("chatMessages");if(error){box.innerHTML='<div class="empty">Não foi possível carregar mensagens.</div>';return;}
-    box.innerHTML=(data||[]).map(m=>`<div class="chat-message ${m.sender_id===currentUser.id?"mine":""}"><p>${escapeHTML(m.content)}</p><small>${new Date(m.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div>`).join("")||'<div class="empty">Comece a conversa ✦</div>';
+
+    const {data,error}=await supabase
+      .from("conversations")
+      .select("id,user1,user2,updated_at")
+      .or(`user1.eq.${currentUser.id},user2.eq.${currentUser.id}`)
+      .order("updated_at",{ascending:false});
+
+    if(error){
+      console.error(error);
+      box.innerHTML='<div class="empty">Não foi possível carregar as conversas.</div>';
+      return;
+    }
+
+    const rows=data||[];
+
+    if(!rows.length){
+      box.innerHTML='<div class="empty">Vocês poderão conversar quando se seguirem mutuamente.</div>';
+      return;
+    }
+
+    const contacts=rows.map(c=>({
+      conversation:c.id,
+      user:c.user1===currentUser.id?c.user2:c.user1
+    }));
+
+    const ids=[...new Set(contacts.map(c=>c.user))];
+
+    const {data:users,error:userError}=await supabase
+      .from("profiles")
+      .select("id,display_name,username")
+      .in("id",ids);
+
+    if(userError){
+      console.error(userError);
+      box.innerHTML='<div class="empty">Não foi possível carregar os contatos.</div>';
+      return;
+    }
+
+    const byId=new Map((users||[]).map(u=>[u.id,u]));
+
+    box.innerHTML=contacts.filter(c=>byId.has(c.user)).map(c=>{
+      const u=byId.get(c.user);
+      return `<button class="conversation-item" data-chat="${u.id}" data-conversation="${c.conversation}" data-name="${escapeHTML(u.display_name||"Pessoa")}"><strong>${escapeHTML(u.display_name||"Pessoa")}</strong><small>@${escapeHTML(u.username||"usuario")}</small></button>`;
+    }).join("")||'<div class="empty">Nenhuma conversa disponível.</div>';
+
+    box.querySelectorAll("[data-chat]").forEach(b=>{
+      b.onclick=()=>openChat(b.dataset.chat,b.dataset.name,b.dataset.conversation);
+    });
+}
+
+async function openChat(userId,name,conversationId=null){
+    if(!userId||!currentUser)return;
+
+    try{
+      const state=await getFollowState(userId);
+
+      if(!state.mutual){
+        activeChatUser=null;
+        activeConversationId=null;
+        show("messageForm",false);
+        toast("Para conversar, vocês precisam seguir um ao outro.");
+        return;
+      }
+
+      activeConversationId=conversationId||await getOrCreateConversation(userId);
+
+    }catch(error){
+      console.error(error);
+      toast("Não foi possível abrir a conversa.");
+      return;
+    }
+
+    activeChatUser=userId;
+
+    show("messagesPanel",true);
+    show("feedPanel",false);
+    show("profilePanel",false);
+    show("newsPanel",false);
+    show("socialPanel",false);
+    show("searchPanel",false);
+    show("notificationsPanel",false);
+
+    $("chatHeader").textContent=name||"Conversa privada";
+    show("messageForm",true);
+
+    await loadChatMessages();
+
+    document.querySelectorAll(".nav-item").forEach(x=>
+      x.classList.toggle("active",x.dataset.panel==="messages")
+    );
+}
+
+async function loadChatMessages(){
+    if(!activeChatUser||!activeConversationId||!currentUser)return;
+
+    try{
+      const state=await getFollowState(activeChatUser);
+
+      if(!state.mutual){
+        activeChatUser=null;
+        activeConversationId=null;
+        show("messageForm",false);
+        $("chatMessages").innerHTML='<div class="empty">Esta conversa exige seguimento mútuo.</div>';
+        return;
+      }
+    }catch(error){
+      console.error(error);
+      return;
+    }
+
+    const {data,error}=await supabase
+      .from("messages")
+      .select("id,sender_id,content,created_at")
+      .eq("conversation_id",activeConversationId)
+      .order("created_at",{ascending:true})
+      .limit(100);
+
+    const box=$("chatMessages");
+
+    if(error){
+      console.error(error);
+      box.innerHTML='<div class="empty">Não foi possível carregar mensagens.</div>';
+      return;
+    }
+
+    box.innerHTML=(data||[]).map(m=>
+      `<div class="chat-message ${m.sender_id===currentUser.id?"mine":""}"><p>${escapeHTML(m.content)}</p><small>${new Date(m.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div>`
+    ).join("")||'<div class="empty">Comece a conversa ✦</div>';
+
     box.scrollTop=box.scrollHeight;
-  }
-  $("messageForm").addEventListener("submit",async e=>{e.preventDefault();if(!activeChatUser)return;const content=$("messageInput").value.trim();if(!content)return;const {error}=await supabase.from("messages").insert({sender_id:currentUser.id,recipient_id:activeChatUser,content});if(error)toast("Mensagem não enviada. Você precisa seguir/ser seguido ou ter uma conversa permitida.");else{$("messageInput").value="";loadChatMessages();loadConversations();}});
-  async function editPost(id, oldContent){
+}
+
+$("messageForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+
+    if(!activeChatUser||!activeConversationId)return;
+
+    const content=$("messageInput").value.trim();
+    if(!content)return;
+
+    try{
+      const state=await getFollowState(activeChatUser);
+
+      if(!state.mutual){
+        toast("Vocês precisam seguir um ao outro para enviar mensagens.");
+        return;
+      }
+
+      const {error}=await supabase.from("messages").insert({
+        conversation_id:activeConversationId,
+        sender_id:currentUser.id,
+        content
+      });
+
+      if(error)throw error;
+
+      $("messageInput").value="";
+      await loadChatMessages();
+      await loadConversations();
+
+    }catch(error){
+      console.error(error);
+      toast("Mensagem não enviada. Verifique a conexão e as permissões.");
+    }
+});
+
+async function editPost(id, oldContent){
     const content=prompt("Edite sua publicação:",oldContent);if(content===null)return;const trimmed=content.trim();if(!trimmed)return toast("A publicação não pode ficar vazia.");
     const {error}=await supabase.from("posts").update({content:trimmed}).eq("id",id).eq("author_id",currentUser.id);
     if(error)toast("Não foi possível editar.");else{toast("Publicação editada.");loadFeed();}
@@ -311,10 +625,44 @@
     profile=data;updateProfileUI();setMessage("profileMessage","Perfil salvo com sucesso.");
   });
 
+
+  const newsFeeds = {
+    world: "https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    brasil: "https://news.google.com/rss/headlines/section/topic/NATION?hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    technology: "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    science: "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=pt-BR&gl=BR&ceid=BR:pt-419",
+    business: "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=pt-BR&gl=BR&ceid=BR:pt-419"
+  };
+  let activeNewsCategory = "world";
+  async function loadNews(category=activeNewsCategory) {
+    activeNewsCategory = category;
+    document.querySelectorAll(".news-category").forEach(b=>b.classList.toggle("active",b.dataset.news===category));
+    const list = $("newsList");
+    list.innerHTML = '<div class="empty">Buscando notícias…</div>';
+    try {
+      const rss = encodeURIComponent(newsFeeds[category] || newsFeeds.world);
+      const response = await fetch("https://api.rss2json.com/v1/api.json?rss_url="+rss);
+      if (!response.ok) throw new Error("Falha ao consultar notícias");
+      const result = await response.json();
+      if (result.status !== "ok" || !Array.isArray(result.items) || !result.items.length) throw new Error("Nenhuma notícia disponível agora");
+      list.innerHTML = result.items.slice(0,20).map(item => {
+        const title = escapeHTML(item.title || "Notícia");
+        const source = escapeHTML(item.author || item.feed?.title || "Fonte externa");
+        const date = item.pubDate ? new Date(item.pubDate).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
+        const url = /^https?:\/\//i.test(item.link || "") ? escapeHTML(item.link) : "#";
+        return `<article class="news-card"><div class="news-meta"><span>${source}</span><time>${escapeHTML(date)}</time></div><h3>${title}</h3><a href="${url}" target="_blank" rel="noopener noreferrer">Ler matéria original ↗</a></article>`;
+      }).join("");
+    } catch (error) {
+      list.innerHTML = '<div class="empty">Não foi possível carregar as notícias agora. Verifique sua conexão e tente novamente.</div>';
+    }
+  }
+  document.querySelectorAll(".news-category").forEach(b=>b.addEventListener("click",()=>loadNews(b.dataset.news)));
+  $("refreshNewsBtn")?.addEventListener("click",()=>loadNews());
+
   document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));
-    show("feedPanel",b.dataset.panel==="feed");show("profilePanel",b.dataset.panel==="profile");show("socialPanel",b.dataset.panel==="social");show("messagesPanel",b.dataset.panel==="messages");show("searchPanel",b.dataset.panel==="search");show("notificationsPanel",b.dataset.panel==="notifications");
-    if(b.dataset.panel==="social") loadRequests(); if(b.dataset.panel==="messages") loadConversations(); if(b.dataset.panel==="notifications") loadNotifications();
+    show("feedPanel",b.dataset.panel==="feed");show("profilePanel",b.dataset.panel==="profile");show("newsPanel",b.dataset.panel==="news");show("socialPanel",b.dataset.panel==="social");show("messagesPanel",b.dataset.panel==="messages");show("searchPanel",b.dataset.panel==="search");show("notificationsPanel",b.dataset.panel==="notifications");
+    if(b.dataset.panel==="news") loadNews(); if(b.dataset.panel==="profile") loadOwnProfileExtras(); if(b.dataset.panel==="social") loadRequests(); if(b.dataset.panel==="messages") loadConversations(); if(b.dataset.panel==="notifications") loadNotifications();
   }));
 
   if(!configured) {
@@ -330,6 +678,15 @@
     });
     supabase.auth.onAuthStateChange((_event,session)=>{if(session){currentUser=session.user;}});
     supabase.channel("orbita-live").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`recipient_id=eq.${currentUser?.id||""}`},()=>{refreshNotificationCounts();if(!$("notificationsPanel").classList.contains("hidden"))loadNotifications();}).subscribe();
-    supabase.channel("orbita-messages").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`recipient_id=eq.${currentUser?.id||""}`},()=>{refreshNotificationCounts();if(activeChatUser)loadChatMessages();}).subscribe();
+    supabase.channel("orbita-messages")
+      .on("postgres_changes",{
+        event:"INSERT",
+        schema:"public",
+        table:"messages"
+      },(payload)=>{
+        if(activeConversationId && payload.new?.conversation_id===activeConversationId){
+          loadChatMessages();
+        }
+      }).subscribe();
   }
 })();

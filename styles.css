@@ -83,3 +83,82 @@
   object-fit: cover !important; object-position: 50% 50% !important;
   border: 0 !important; border-radius: 50% !important;
 }
+
+
+/* ÓRBITA FUTURISTA — refinamento visual e navegação móvel */
+:root{--bg:#070b16;--panel:#10182a;--panel2:#151f35;--line:#273752;--violet:#a58bff;--cyan:#69e5f2;--accent:#a58bff}
+body{background:radial-gradient(ellipse at 12% -8%,#27204d 0,transparent 34%),radial-gradient(ellipse at 100% 18%,#0b3445 0,transparent 28%),#070b16}
+.topbar{position:sticky;top:0;z-index:30;background:#080d1aeF;backdrop-filter:blur(18px);border-bottom:1px solid #7e8bb522}
+.brand{letter-spacing:2.5px;text-shadow:0 0 22px #8f7aff55}
+.auth-card,.profile-card,.composer,.post,.ai-card,.request-card,.conversation-item,.search-result,.notification-item{background:linear-gradient(145deg,#121c30ee,#0d1424ee);border-color:#34415f88;box-shadow:0 14px 38px #0002}
+.primary{background:linear-gradient(110deg,#8568ef,#36b8d0);box-shadow:0 8px 28px #5b83ef33}
+.nav-item{transition:background .18s ease,color .18s ease,transform .18s ease}
+.nav-item.active{background:linear-gradient(100deg,#8d72ef30,#45c8d51b);color:#fff;box-shadow:inset 2px 0 var(--cyan)}
+.stories-section{border-color:#34415f88}
+.news-intro{color:var(--muted);font-size:13px;line-height:1.6;margin:-8px 0 18px}
+.news-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+.news-categories::-webkit-scrollbar{display:none}
+.news-category{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:9px 15px;background:#111a2b;color:#b9c6dc;font-size:12px}
+.news-category.active{background:linear-gradient(110deg,#8064df55,#39b7ca33);border-color:#8c83df;color:#fff}
+.news-list{display:grid;gap:12px}
+.news-card{padding:17px;border:1px solid #34415f88;border-radius:16px;background:linear-gradient(145deg,#131e32,#0d1423);transition:border-color .2s,transform .2s}
+.news-card:hover{border-color:#7e79c8;transform:translateY(-2px)}
+.news-meta{display:flex;justify-content:space-between;gap:12px;color:#8fa1bd;font-size:10px}
+.news-card h3{font:600 17px/1.4 'Space Grotesk';margin:12px 0 14px;color:#f4f6ff}
+.news-card a{color:#7edee9;text-decoration:none;font-size:12px;font-weight:700}
+.news-disclaimer{font-size:10px;color:#75849e;line-height:1.5;margin-top:16px}
+@media(max-width:700px){
+  html{scroll-padding-bottom:90px}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .app-shell{padding:0 12px}
+  .topbar{height:58px;margin:0 -12px;padding:0 14px}
+  .brand{font-size:19px}
+  .connection{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .workspace{padding:13px 0 20px}
+  .sidebar{position:fixed;z-index:80;left:0;right:0;bottom:0;top:auto;height:auto;padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:#090f1df2;border-top:1px solid #64749b55;backdrop-filter:blur(22px)}
+  .side-user,.side-note{display:none}
+  .sidebar nav{display:flex;justify-content:flex-start;gap:3px;padding:0;margin:0;overflow-x:auto;scrollbar-width:none}
+  .sidebar nav::-webkit-scrollbar{display:none}
+  .nav-item{flex:1 0 62px;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 3px;border-radius:11px;font-size:17px;white-space:nowrap}
+  .nav-item span{font-size:9px;margin:0;line-height:1.2}
+  .nav-item.active{box-shadow:inset 0 2px var(--cyan);background:#18243b}
+  .nav-badge{position:absolute;transform:translate(17px,-10px);min-width:15px;height:15px;font-size:9px}
+  .main-column{margin:0}
+  .page-heading{margin:10px 0 17px}
+  .page-heading h2{font-size:27px}
+  .composer{gap:9px;padding:12px;border-radius:15px}
+  .composer textarea{font-size:14px;min-height:70px}
+  .composer-bottom{gap:8px}
+  .composer-tools{gap:7px}
+  .upload-button{font-size:11px;padding:7px}
+  .composer-bottom .primary{padding:10px 12px;font-size:12px}
+  .post{border-radius:15px}
+  .stories-section{padding-top:8px}
+  .feed-tools{margin:19px 0 10px}
+  .news-card{padding:15px}
+  .news-card h3{font-size:16px}
+  .message-layout{gap:9px}
+  .chat-box{min-height:320px}
+  .auth-layout{padding-top:28px}
+  .hero h1{font-size:clamp(42px,12vw,54px)}
+  .orbit-art{opacity:.8}
+}
+@media(max-width:380px){
+  .nav-item{flex-basis:56px;min-width:56px}
+  .nav-item span{font-size:8px}
+  .app-shell{padding-left:10px;padding-right:10px}
+  .composer-tools #charCount{display:none}
+}
+
+/* Perfil pessoal ÓRBITA */
+.my-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.my-stat{padding:14px 8px;text-align:center;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:14px;background:rgba(255,255,255,.04)}
+.my-stat strong{display:block;font-size:1.35rem}
+.my-stat small{display:block;opacity:.72;margin-top:4px}
+.my-profile-feed{margin-top:24px}
+.my-profile-feed h3{margin-bottom:12px}
+.my-profile-feed .profile-modal-post{margin-bottom:12px}
+.my-ai-card{display:flex;gap:14px;align-items:center;padding:16px;margin-top:20px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:16px;background:rgba(255,255,255,.04)}
+.my-ai-card p{margin:5px 0;opacity:.75}
+.my-ai-card .ai-icon{flex:0 0 42px}
+.search-result .dm-btn:disabled{opacity:.45;cursor:not-allowed}
