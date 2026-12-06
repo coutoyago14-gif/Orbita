@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ÓRBITA</string>
+    <string name="title_activity_main">ÓRBITA</string>
+    <string name="package_name">com.orbita.social</string>
+    <string name="custom_url_scheme">com.orbita.social</string>
+</resources>

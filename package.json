@@ -1,0 +1,25 @@
+{
+  "name": "orbita-social",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coutoyago14-gif/Orbita.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/coutoyago14-gif/Orbita/issues"
+  },
+  "homepage": "https://github.com/coutoyago14-gif/Orbita#readme",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
+  }
+}

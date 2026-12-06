@@ -1,0 +1,10 @@
+{
+  "name": "ÓRBITA — Rede Social",
+  "short_name": "ÓRBITA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "description": "Uma rede social com inteligência artificial no centro.",
+  "icons": []
+}

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="ÓRBITA — uma rede social com inteligência artificial no centro.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <title>ÓRBITA — Conecte ideias</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Órbita início"><span class="brand-mark">◉</span> ÓRBITA</a>
+      <span id="connection" class="connection">Preparando conexão…</span>
+      <button id="logoutBtn" class="ghost hidden">Sair</button>
+    </header>
+
+    <main>
+      <section id="authView" class="auth-layout">
+        <div class="hero">
+          <div class="eyebrow">UMA NOVA FORMA DE SE CONECTAR</div>
+          <h1>Suas ideias<br><span>em outra órbita.</span></h1>
+          <p>Uma rede social onde pessoas e inteligência artificial podem transformar conversas em possibilidades.</p>
+          <div class="orbit-art" aria-hidden="true"><i></i><b></b><em></em><span>✦</span></div>
+        </div>
+        <div class="auth-card">
+          <div class="tabs">
+            <button class="tab active" data-tab="login">Entrar</button>
+            <button class="tab" data-tab="signup">Criar conta</button>
+          </div>
+          <form id="authForm">
+            <label id="nameLabel" class="hidden">Como devemos chamar você?
+              <input id="displayName" autocomplete="name" placeholder="Seu nome">
+            </label>
+            <label>E-mail
+              <input id="email" type="email" autocomplete="email" placeholder="voce@email.com" required>
+            </label>
+            <label>Senha
+              <input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Mínimo de 6 caracteres" required>
+            </label>
+            <label id="termsLabel" class="terms-label hidden">
+              <input id="termsAccepted" type="checkbox">
+              <span>Li e concordo com os Termos de Uso da ÓRBITA.</span>
+            </label>
+            <button class="primary full" type="submit" id="authSubmit">Entrar na ÓRBITA</button>
+            <p id="authMessage" class="message" role="status"></p>
+          </form>
+          <p class="fineprint">Ao continuar, você concorda em usar a plataforma com respeito e responsabilidade.</p>
+        </div>
+      </section>
+
+      <section id="appView" class="workspace hidden">
+        <aside class="sidebar">
+          <div class="side-user"><div class="avatar" id="sideAvatar">O</div><div><strong id="sideName">Pessoa</strong><small id="sideHandle">@usuario</small></div></div>
+          <nav>
+            <button class="nav-item active" data-panel="feed">⌂ <span>Início</span></button>
+            <button class="nav-item" data-panel="profile">◉ <span>Meu perfil</span></button>
+            <button class="nav-item" data-panel="news">✦ <span>Notícias</span></button>
+            <button class="nav-item" data-panel="social">♧ <span>Solicitações</span></button>
+            <button class="nav-item" data-panel="messages">✉ <span>Mensagens</span><b id="messageBadge" class="nav-badge hidden">0</b></button>
+            <button class="nav-item" data-panel="search">⌕ <span>Pesquisar</span></button>
+            <button class="nav-item" data-panel="notifications">♢ <span>Notificações</span><b id="notificationBadge" class="nav-badge hidden">0</b></button>
+          </nav>
+          <div class="side-note"><span>✦</span><strong>Ideias em movimento.</strong><p>A ÓRBITA está começando. Convide pessoas para construir essa comunidade.</p></div>
+        </aside>
+
+        <section class="main-column">
+          <div id="feedPanel">
+            <section class="stories-section">
+              <div class="stories-header"><strong>Stories</strong><button id="newStoryBtn" class="ghost">+ Criar story</button></div>
+              <div id="storiesRow" class="stories-row"><div class="empty">Carregando stories…</div></div>
+            </section>
+            <div class="page-heading"><div><div class="eyebrow">SEU UNIVERSO SOCIAL</div><h2>Explorar</h2></div><span class="live-dot">● ao vivo</span></div>
+            <form id="postForm" class="composer">
+              <div class="avatar small" id="composerAvatar">O</div>
+              <div class="composer-main">
+                <textarea id="postText" maxlength="2000" placeholder="O que está passando pela sua mente?"></textarea>
+                <div class="image-preview-wrap hidden" id="postImagePreviewWrap"><img id="postImagePreview" alt="Prévia da imagem selecionada"><video id="postVideoPreview" class="hidden" controls playsinline></video><button type="button" class="ghost" id="removePostImage">Remover mídia</button></div>
+                <div class="composer-bottom"><div class="composer-tools"><label class="upload-button" for="postImageInput">▧ Foto</label><input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><label class="upload-button" for="postVideoInput">▶ Vídeo</label><input id="postVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden><span id="charCount">0/2000</span></div><button class="primary" type="submit">Publicar ↗</button></div>
+              </div>
+            </form>
+            <div class="feed-tools"><h3>Conversas recentes</h3><button id="refreshBtn" class="ghost">↻ Atualizar</button></div>
+            <div id="feed" class="feed"><div class="empty">Carregando publicações…</div></div>
+          </div>
+
+          <div id="newsPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">O MUNDO EM TEMPO REAL</div><h2>Notícias</h2></div><button id="refreshNewsBtn" class="ghost">↻ Atualizar</button></div>
+            <p class="news-intro">Informação em um espaço separado das publicações da comunidade.</p>
+            <div class="news-categories" role="group" aria-label="Categorias de notícias">
+              <button class="news-category active" data-news="world">Mundo</button>
+              <button class="news-category" data-news="brasil">Brasil</button>
+              <button class="news-category" data-news="technology">Tecnologia</button>
+              <button class="news-category" data-news="science">Ciência</button>
+              <button class="news-category" data-news="business">Economia</button>
+            </div>
+            <div id="newsList" class="news-list"><div class="empty">Carregando notícias…</div></div>
+            <p class="news-disclaimer">As notícias são obtidas de fontes externas. Confira a matéria original no site do veículo.</p>
+          </div>
+          <div id="socialPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">CONEXÕES</div><h2>Solicitações</h2></div></div>
+            <div id="requestsList" class="feed"><div class="empty">Carregando solicitações…</div></div>
+          </div>
+          <div id="searchPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">DESCOBRIR</div><h2>Pesquisar pessoas</h2></div></div>
+            <form id="searchForm" class="search-form"><input id="searchInput" placeholder="Nome ou @usuário" minlength="2"><button class="primary">Pesquisar</button></form>
+            <div id="searchResults" class="feed"><div class="empty">Digite um nome ou @ para encontrar pessoas.</div></div>
+          </div>
+          <div id="notificationsPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">ATIVIDADE</div><h2>Notificações</h2></div><button id="markNotificationsRead" class="ghost">Marcar como lidas</button></div>
+            <div id="notificationsList" class="feed"><div class="empty">Carregando notificações…</div></div>
+          </div>
+          <div id="messagesPanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">CONVERSAS PRIVADAS</div><h2>Mensagens</h2></div></div>
+            <div class="message-layout">
+              <div id="conversationList" class="conversation-list"><div class="empty">Carregando conversas…</div></div>
+              <div class="chat-box">
+                <div id="chatHeader" class="chat-header">Selecione uma conversa</div>
+                <div id="chatMessages" class="chat-messages"><div class="empty">Suas mensagens privadas aparecerão aqui.</div></div>
+                <form id="messageForm" class="comment-form hidden"><input id="messageInput" maxlength="2000" placeholder="Escreva uma mensagem…" required><button>Enviar</button></form>
+              </div>
+            </div>
+          </div>
+          <div id="profilePanel" class="hidden">
+            <div class="page-heading"><div><div class="eyebrow">SEU ESPAÇO</div><h2>Meu perfil</h2></div></div>
+            <div id="myProfileStats" class="my-profile-stats"><div class="my-stat"><strong>—</strong><small>Publicações</small></div><div class="my-stat"><strong>—</strong><small>Seguidores</small></div><div class="my-stat"><strong>—</strong><small>Seguindo</small></div></div>
+            <form id="profileForm" class="profile-card">
+              <div class="avatar large" id="profileAvatar">O</div>
+              <label class="photo-label">Foto de perfil<input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small>JPG, PNG, WEBP ou GIF · até 5 MB</small></label>
+              <label>Nome público<input id="profileName" maxlength="50" required></label>
+              <label>Nome de usuário<input id="profileHandle" maxlength="24" placeholder="seunome"></label>
+              <label>Biografia<textarea id="profileBio" maxlength="160" placeholder="Conte um pouco sobre você"></textarea></label>
+              <label class="privacy-toggle"><input id="privateProfile" type="checkbox"> Tornar meu perfil privado <small>Novos seguidores precisarão da minha aprovação.</small></label>
+              <button class="primary" type="submit">Salvar perfil</button>
+              <p id="profileMessage" class="message"></p>
+            </form>
+            <div id="myProfileFeed" class="my-profile-feed"><h3>Minhas publicações</h3><div class="empty">Carregando…</div></div>
+            <div class="my-ai-card"><div class="ai-icon">✦</div><div><strong>Minha IA</strong><p>Seu espaço de inteligência artificial está em desenvolvimento.</p><span class="status-pill">EM DESENVOLVIMENTO</span></div></div>
+          </div>
+        </section>
+
+        <aside class="rightbar">
+          <div class="ai-card"><div class="ai-icon">✦</div><div class="eyebrow">ÓRBITA IA</div><h3>Uma ideia pode mudar tudo.</h3><p>O espaço de IA está previsto para a próxima etapa. Aqui vamos conectar um assistente real com transparência sobre o modelo utilizado.</p><span class="status-pill">EM DESENVOLVIMENTO</span></div>
+          <div class="right-foot">ÓRBITA v1.0 · Construindo conexões.</div>
+        </aside>
+      </section>
+    </main>
+    <div id="profileModal" class="modal hidden"><div class="modal-card"><button id="closeProfileModal" class="modal-close">×</button><div id="publicProfileContent"></div></div></div>
+  <div id="storyModal" class="modal hidden"><div class="modal-card story-view"><button id="closeStoryModal" class="modal-close">×</button><div id="storyContent"></div></div></div>
+  <div id="storyCreateModal" class="modal hidden"><div class="modal-card"><button id="closeStoryCreate" class="modal-close">×</button><h2>Criar story</h2><form id="storyCreateForm" class="story-create-form"><textarea id="storyText" maxlength="500" placeholder="O que está acontecendo?"></textarea><label>Adicionar imagem (opcional)<input id="storyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><label>Adicionar vídeo (opcional)<input id="storyVideo" type="file" accept="video/mp4,video/webm,video/quicktime"></label><button class="primary">Publicar story</button></form></div></div>
+  <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+  </script>
+</body>
+</html>
