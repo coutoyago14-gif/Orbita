@@ -45,7 +45,7 @@ jobs:
           cache: npm
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Instalar Android SDK 37
         run: sdkmanager "platforms;android-37" "platform-tools"
