@@ -77,8 +77,8 @@
               <div class="avatar small" id="composerAvatar">O</div>
               <div class="composer-main">
                 <textarea id="postText" maxlength="2000" placeholder="O que está passando pela sua mente?"></textarea>
-                <div class="image-preview-wrap hidden" id="postImagePreviewWrap"><img id="postImagePreview" alt="Prévia da imagem selecionada"><button type="button" class="ghost" id="removePostImage">Remover imagem</button></div>
-                <div class="composer-bottom"><div class="composer-tools"><label class="upload-button" for="postImageInput">▧ Foto</label><input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><span id="charCount">0/2000</span></div><button class="primary" type="submit">Publicar ↗</button></div>
+                <div class="image-preview-wrap hidden" id="postImagePreviewWrap"><img id="postImagePreview" alt="Prévia da imagem selecionada"><video id="postVideoPreview" class="hidden" controls playsinline></video><button type="button" class="ghost" id="removePostImage">Remover mídia</button></div>
+                <div class="composer-bottom"><div class="composer-tools"><label class="upload-button" for="postImageInput">▧ Foto</label><input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><label class="upload-button" for="postVideoInput">▶ Vídeo</label><input id="postVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden><span id="charCount">0/2000</span></div><button class="primary" type="submit">Publicar ↗</button></div>
               </div>
             </form>
             <div class="feed-tools"><h3>Conversas recentes</h3><button id="refreshBtn" class="ghost">↻ Atualizar</button></div>
@@ -148,7 +148,7 @@
     </main>
     <div id="profileModal" class="modal hidden"><div class="modal-card"><button id="closeProfileModal" class="modal-close">×</button><div id="publicProfileContent"></div></div></div>
   <div id="storyModal" class="modal hidden"><div class="modal-card story-view"><button id="closeStoryModal" class="modal-close">×</button><div id="storyContent"></div></div></div>
-  <div id="storyCreateModal" class="modal hidden"><div class="modal-card"><button id="closeStoryCreate" class="modal-close">×</button><h2>Criar story</h2><form id="storyCreateForm" class="story-create-form"><textarea id="storyText" maxlength="500" placeholder="O que está acontecendo?"></textarea><label>Adicionar imagem (opcional)<input id="storyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="primary">Publicar story</button></form></div></div>
+  <div id="storyCreateModal" class="modal hidden"><div class="modal-card"><button id="closeStoryCreate" class="modal-close">×</button><h2>Criar story</h2><form id="storyCreateForm" class="story-create-form"><textarea id="storyText" maxlength="500" placeholder="O que está acontecendo?"></textarea><label>Adicionar imagem (opcional)<input id="storyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><label>Adicionar vídeo (opcional)<input id="storyVideo" type="file" accept="video/mp4,video/webm,video/quicktime"></label><button class="primary">Publicar story</button></form></div></div>
   <div id="toast" class="toast" role="status"></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

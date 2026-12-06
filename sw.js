@@ -1,4 +1,4 @@
-const CACHE = "orbita-v5-fast";
+const CACHE = "orbita-v6-notificacoes";
 
 const SHELL = [
   "./",
