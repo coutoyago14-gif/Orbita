@@ -59,10 +59,10 @@ jobs:
 
       - name: Restaurar configuração Firebase
         env:
-          FIREBASE_CONFIG_BASE64: ${{ secrets.FIREBASE_CONFIG_BASE64 }}
+          FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
         run: |
-          test -n "$FIREBASE_CONFIG_BASE64"
-          printf '%s' "$FIREBASE_CONFIG_BASE64" | base64 --decode > android/app/google-services.json
+          test -n "$FIREBASE_CONFIG_JSON"
+          printf '%s' "$FIREBASE_CONFIG_JSON" > android/app/google-services.json
           python -m json.tool android/app/google-services.json > /dev/null
           chmod 600 android/app/google-services.json
 
