@@ -49,7 +49,12 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Instalar Android SDK 37
-        run: sdkmanager "platforms;android-37" "platform-tools"
+        run: sdkmanager --channel=3 "platforms;android-37.0" "platform-tools"
+
+      - name: Criar compatibilidade Android SDK 37
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
 
       - name: Instalar dependências
         run: npm ci
