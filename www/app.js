@@ -65,6 +65,13 @@ let notificationChannel = null;
   show("appView", true);
   show("logoutBtn", true);
   await loadProfile();
+
+  if (typeof window.iniciarOrbitaPush === "function") {
+    window.iniciarOrbitaPush().catch(error => {
+      console.error("[ÓRBITA PUSH] Erro ao iniciar:", error);
+    });
+  }
+
   await loadFeed();
   await loadStories();
   await refreshNotificationCounts();

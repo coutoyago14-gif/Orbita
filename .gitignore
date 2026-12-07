@@ -16,3 +16,6 @@ node_modules/
 local.properties
 *.jks
 *.keystore
+
+# Configuração privada do Firebase
+**/google-services.json
