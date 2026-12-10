@@ -177,3 +177,407 @@ body{background:radial-gradient(ellipse at 12% -8%,#27204d 0,transparent 34%),ra
   width:100%;max-height:280px;object-fit:contain;
   border-radius:12px;background:#080d17;
 }
+
+/* =====================================
+   ORBITA NEON VIOLET — PRIMEIRA ETAPA
+   ===================================== */
+
+:root {
+  --bg: #07050e;
+  --panel: #100b1c;
+  --panel2: #18102a;
+  --line: #39245b;
+  --violet: #a855f7;
+  --cyan: #c084fc;
+  --accent: #a855f7;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 15% 0%, #5b21b522, transparent 38%),
+    radial-gradient(ellipse at 90% 25%, #a21caf18, transparent 35%),
+    #07050e;
+}
+
+.topbar {
+  background: #0b0714ee;
+  border-bottom: 1px solid #8b5cf644;
+  box-shadow: 0 5px 25px #7c3aed12;
+  backdrop-filter: blur(18px);
+}
+
+.brand {
+  color: #f5eaff;
+  text-shadow: 0 0 14px #a855f7aa;
+}
+
+.sidebar {
+  background: #0c0716;
+  border-color: #8b5cf655;
+}
+
+.nav-item {
+  transition: .2s ease;
+}
+
+.nav-item.active {
+  color: #e9d5ff;
+  background: linear-gradient(135deg, #7e22ce44, #a855f722);
+  border-color: #c084fc88;
+  box-shadow: 0 0 15px #9333ea35, inset 0 0 12px #9333ea20;
+}
+
+.post,
+.composer,
+.news-card,
+.my-stat,
+.my-ai-card,
+.chat-box {
+  background: linear-gradient(145deg, #171024, #0d0917);
+  border: 1px solid #8b5cf644;
+  box-shadow: 0 8px 28px #00000035;
+}
+
+.post,
+.composer,
+.news-card,
+.my-ai-card {
+  border-radius: 18px;
+}
+
+.post:hover,
+.news-card:hover {
+  border-color: #c084fc;
+  box-shadow: 0 0 20px #9333ea25;
+}
+
+.story-ring {
+  background: linear-gradient(135deg, #d946ef, #9333ea, #6d28d9);
+  box-shadow: 0 0 12px #a855f788, 0 0 25px #7e22ce44;
+}
+
+.story-circle {
+  border-color: #c084fc;
+}
+
+button.primary,
+.primary,
+.upload-button {
+  border-color: #a855f7;
+}
+
+button.primary,
+.primary {
+  background: linear-gradient(120deg, #7e22ce, #a855f7);
+  color: white;
+  box-shadow: 0 0 16px #9333ea44;
+}
+
+button.primary:hover,
+.primary:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 0 23px #a855f777;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 0 3px #a855f722, 0 0 15px #9333ea22;
+  outline: none;
+}
+
+.news-category.active {
+  background: linear-gradient(110deg, #9333ea66, #c026d333);
+  border-color: #c084fc;
+  color: #fff;
+}
+
+.nav-item.active {
+  color: #e9d5ff;
+}
+
+@media(max-width:700px) {
+  .sidebar {
+    background: #0b0715f5;
+    border-top: 1px solid #a855f766;
+    box-shadow: 0 -8px 28px #7e22ce22;
+  }
+
+  .nav-item.active {
+    box-shadow: inset 0 2px #c084fc, 0 0 13px #9333ea33;
+    background: #29143f;
+  }
+}
+
+/* =========================================
+   ORBITA NEON VIOLET — ETAPA 2
+   FEED, STORIES E PUBLICACOES
+   ========================================= */
+
+.stories-section {
+  padding: 18px 16px 20px;
+  margin: 12px 0 24px;
+  border: 1px solid #8b5cf644;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #180d29, #0d0817);
+  box-shadow: 0 8px 28px #0005, 0 0 20px #9333ea12;
+}
+
+.stories-header {
+  margin-bottom: 16px;
+}
+
+.stories-header strong {
+  font: 700 17px 'Space Grotesk', sans-serif;
+  color: #f3e8ff;
+  letter-spacing: .3px;
+}
+
+.stories-header .ghost {
+  color: #e9d5ff;
+  border-color: #a855f766;
+  background: #9333ea18;
+  border-radius: 999px;
+}
+
+.stories-row {
+  gap: 16px;
+  padding: 5px 2px 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #9333ea55 transparent;
+}
+
+.story-circle {
+  min-width: 70px;
+  gap: 8px;
+}
+
+.story-ring {
+  width: 66px;
+  height: 66px;
+  padding: 3px;
+  background: linear-gradient(135deg, #f0abfc, #c026d3, #7c3aed, #4c1d95);
+  box-shadow: 0 0 12px #a855f788, 0 0 24px #9333ea33;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.story-circle:hover .story-ring {
+  transform: scale(1.06);
+  box-shadow: 0 0 18px #d946efaa, 0 0 30px #9333ea55;
+}
+
+.story-ring img,
+.story-ring .story-initial {
+  border: 3px solid #130b20;
+}
+
+.story-circle small {
+  max-width: 76px;
+  color: #d8c7ed;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.page-heading {
+  padding: 4px 2px 14px;
+  margin: 8px 0 18px;
+}
+
+.page-heading .eyebrow {
+  color: #c084fc;
+  letter-spacing: 2.2px;
+}
+
+.page-heading h2 {
+  color: #faf5ff;
+  text-shadow: 0 0 18px #9333ea44;
+}
+
+.live-dot {
+  color: #d8b4fe;
+  text-shadow: 0 0 10px #a855f7;
+}
+
+.composer {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  gap: 14px;
+  border: 1px solid #a855f755;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1b102b, #100a1b 75%);
+  box-shadow: 0 10px 30px #0005, inset 0 1px #ffffff08;
+}
+
+.composer:focus-within {
+  border-color: #c084fc;
+  box-shadow: 0 0 0 1px #a855f733, 0 0 25px #9333ea22;
+}
+
+.composer .avatar {
+  border: 2px solid #c084fc;
+  box-shadow: 0 0 13px #9333ea66;
+  background: linear-gradient(135deg, #9333ea, #c026d3);
+}
+
+.composer textarea {
+  color: #f5eaff;
+  line-height: 1.6;
+}
+
+.composer textarea::placeholder {
+  color: #a895bd;
+}
+
+.composer-bottom {
+  border-top-color: #a855f733;
+}
+
+.composer-tools {
+  flex-wrap: wrap;
+}
+
+.upload-button {
+  border: 1px solid #a855f766;
+  border-radius: 10px;
+  padding: 8px 11px;
+  color: #e9d5ff;
+  background: #9333ea18;
+  transition: .2s ease;
+}
+
+.upload-button:hover {
+  background: #9333ea35;
+  border-color: #c084fc;
+}
+
+.composer-bottom .primary {
+  border-radius: 12px;
+  padding: 11px 19px;
+}
+
+.feed-tools {
+  margin: 28px 2px 14px;
+}
+
+.feed-tools h3 {
+  color: #f3e8ff;
+  font-size: 17px;
+}
+
+.feed-tools .ghost {
+  border-color: #8b5cf655;
+  color: #e9d5ff;
+}
+
+.feed {
+  gap: 16px;
+}
+
+.post {
+  padding: 18px;
+  border: 1px solid #8b5cf655;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #191026, #0e0918);
+  box-shadow: 0 9px 28px #0005;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.post:hover {
+  border-color: #c084fc;
+  box-shadow: 0 0 20px #9333ea22, 0 10px 28px #0005;
+}
+
+.post-head .avatar {
+  border: 2px solid #a855f7;
+  box-shadow: 0 0 10px #9333ea44;
+}
+
+.post-author strong {
+  color: #f5eaff;
+  font-size: 14px;
+}
+
+.post-author small {
+  color: #b6a4ca;
+}
+
+.post-content {
+  color: #eee5f8;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.post-image,
+.post-video {
+  border: 1px solid #8b5cf655;
+  border-radius: 15px;
+  background: #090510;
+}
+
+.post-actions {
+  border-top-color: #a855f733;
+  color: #c4b3d8;
+  padding-top: 14px;
+}
+
+.post-actions button {
+  transition: color .2s ease, transform .2s ease;
+}
+
+.post-actions button:hover {
+  color: #d8b4fe;
+  transform: translateY(-1px);
+}
+
+.post-actions .liked,
+.like-btn.liked {
+  color: #e879f9;
+  text-shadow: 0 0 10px #d946ef66;
+}
+
+.comments p {
+  color: #c8b8d9;
+}
+
+.empty {
+  border-color: #8b5cf655;
+  background: #150d21;
+  color: #c4b3d8;
+}
+
+@media(max-width:700px) {
+  .stories-section {
+    padding: 15px 12px 17px;
+    margin: 8px 0 20px;
+    border-radius: 17px;
+  }
+
+  .story-ring {
+    width: 62px;
+    height: 62px;
+  }
+
+  .composer {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .post {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .feed {
+    gap: 13px;
+  }
+
+  .post-content {
+    margin: 14px 0;
+  }
+
+  .feed-tools {
+    margin-top: 23px;
+  }
+}
