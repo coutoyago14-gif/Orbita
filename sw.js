@@ -1,12 +1,17 @@
-const CACHE = "orbita-v6-notificacoes";
+const CACHE = "orbita-v7-identidade";
 
 const SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=7",
+  "./styles.css?v=10",
   "./app.js",
+  "./push.js",
   "./config.js",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./assets/orbita-logo.png",
+  "./assets/icons/orbita-180.png",
+  "./assets/icons/orbita-192.png",
+  "./assets/icons/orbita-512.png"
 ];
 
 self.addEventListener("install", event => {
@@ -34,7 +39,6 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-
   if (url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {

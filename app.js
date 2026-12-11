@@ -65,6 +65,13 @@ let notificationChannel = null;
   show("appView", true);
   show("logoutBtn", true);
   await loadProfile();
+
+  if (typeof window.iniciarOrbitaPush === "function") {
+    window.iniciarOrbitaPush().catch(error => {
+      console.error("[ÓRBITA PUSH] Erro ao iniciar:", error);
+    });
+  }
+
   await loadFeed();
   await loadStories();
   await refreshNotificationCounts();
@@ -997,6 +1004,25 @@ async function editPost(id, oldContent){
     $("authSubmit").disabled=true;
   } else {
     supabase=window.supabase.createClient(projectUrl,publicKey);
+
+    window.addEventListener("orbita-fcm-token", async (event) => {
+      const token = String(event.detail?.token || "").trim();
+
+      if (!token || !currentUser || !supabase) return;
+
+      const { error } = await supabase.from("push_tokens").upsert({
+        user_id: currentUser.id,
+        token,
+        platform: "android",
+        updated_at: new Date().toISOString()
+      }, { onConflict: "token" });
+
+      if (error) {
+        console.error("[ÓRBITA PUSH] Erro ao salvar token:", error);
+      } else {
+        console.log("[ÓRBITA PUSH] Token do dispositivo salvo.");
+      }
+    });
     setConnection("Conectando…");
     supabase.auth.getSession().then(async({data})=>{
       if(data.session){currentUser=data.session.user;try{await enterApp();setConnection("Conectado",true);}catch(e){console.error(e);toast("Erro ao carregar perfil. Verifique o SQL do projeto.");}}

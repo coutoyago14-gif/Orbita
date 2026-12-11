@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - 'app.js'
+      - 'push.js'
+      - 'assets/**'
       - 'index.html'
       - 'styles.css'
       - 'config.js'
@@ -61,6 +63,13 @@ jobs:
 
       - name: Gerar módulo de notificações
         run: npm run build:push
+
+      - name: Sincronizar arquivos web com www
+        run: |
+          mkdir -p www
+          cp index.html styles.css app.js config.js manifest.webmanifest sw.js www/
+          mkdir -p www/assets
+          cp -a assets/. www/assets/
 
       - name: Restaurar configuração Firebase
         env:

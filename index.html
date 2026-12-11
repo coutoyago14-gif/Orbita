@@ -6,13 +6,15 @@
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="ÓRBITA — uma rede social com inteligência artificial no centro.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=9">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/orbita-192.png">
+<link rel="apple-touch-icon" href="assets/icons/orbita-180.png">
+  <link rel="stylesheet" href="styles.css?v=10">
   <title>ÓRBITA — Conecte ideias</title>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Órbita início"><span class="brand-mark">◉</span> ÓRBITA</a>
+      <a class="brand" href="#" aria-label="Órbita início"><img class="brand-mark" src="assets/orbita-logo.png" alt=""> ÓRBITA</a>
       <span id="connection" class="connection">Preparando conexão…</span>
       <button id="logoutBtn" class="ghost hidden">Sair</button>
     </header>
@@ -153,7 +155,17 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <script src="push.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator &&
+        (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .catch(error => console.error("[ÓRBITA SW] Erro:", error));
+      });
+    }
+  </script>
   <script>
   </script>
 </body>
