@@ -257,7 +257,7 @@ async function loadGeekNews() {
   status.textContent = "Atualizando notícias…";
 
   try {
-    const response = await fetch("/api/geek-news", { cache: "no-store" });
+    const response = await fetch("https://orbita-nine-pi.vercel.app/api/geek-news", { cache: "no-store" });
     if (!response.ok) throw new Error("Servidor de notícias respondeu " + response.status);
 
     const data = await response.json();
