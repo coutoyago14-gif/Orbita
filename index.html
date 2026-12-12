@@ -16,7 +16,12 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="Órbita início"><img class="brand-mark" src="assets/orbita-logo.png" alt=""> ÓRBITA</a>
       <span id="connection" class="connection">Preparando conexão…</span>
-      <button id="logoutBtn" class="ghost hidden">Sair</button>
+    <div id="topbarActions" class="topbar-actions hidden">
+      <button id="notificationsBtn" class="topbar-icon" aria-label="Notificações">♢<b id="notificationBadge" class="nav-badge hidden">0</b></button>
+      <button id="profileBtn" class="topbar-profile" aria-label="Abrir meu perfil">
+        <span class="avatar" id="topAvatar">O</span>
+      </button>
+    </div>
     </header>
 
     <main>
@@ -58,12 +63,11 @@
           <div class="side-user"><div class="avatar" id="sideAvatar">O</div><div><strong id="sideName">Pessoa</strong><small id="sideHandle">@usuario</small></div></div>
           <nav>
             <button class="nav-item active" data-panel="feed">⌂ <span>Início</span></button>
-            <button class="nav-item" data-panel="profile">◉ <span>Meu perfil</span></button>
             <button class="nav-item" data-panel="news">✦ <span>Notícias</span></button>
             <button class="nav-item" data-panel="social">♧ <span>Solicitações</span></button>
             <button class="nav-item" data-panel="messages">✉ <span>Mensagens</span><b id="messageBadge" class="nav-badge hidden">0</b></button>
-            <button class="nav-item" data-panel="search">⌕ <span>Pesquisar</span></button>
-            <button class="nav-item" data-panel="notifications">♢ <span>Notificações</span><b id="notificationBadge" class="nav-badge hidden">0</b></button>
+    <button class="nav-item" data-panel="geek">✦ <span>Geek</span></button>
+    <button class="nav-item" data-panel="search">⌕ <span>Pesquisar</span></button>
           </nav>
           <div class="side-note"><span>✦</span><strong>Ideias em movimento.</strong><p>A ÓRBITA está começando. Convide pessoas para construir essa comunidade.</p></div>
         </aside>
@@ -109,7 +113,53 @@
             <form id="searchForm" class="search-form"><input id="searchInput" placeholder="Nome ou @usuário" minlength="2"><button class="primary">Pesquisar</button></form>
             <div id="searchResults" class="feed"><div class="empty">Digite um nome ou @ para encontrar pessoas.</div></div>
           </div>
-          <div id="notificationsPanel" class="hidden">
+            <div id="geekPanel" class="hidden">
+              <div class="page-heading">
+                <div><div class="eyebrow">CULTURA POP E COMUNIDADE</div><h2>ÓRBITA Geek</h2></div>
+              </div>
+              <p class="geek-intro">Seu universo de anime, mangá, Marvel, DC, filmes, séries, HQs e teorias.</p>
+              <div class="geek-categories">
+                <span>Anime</span><span>Mangá</span><span>Marvel</span><span>DC</span>
+                <span>Filmes e séries</span><span>HQs</span><span>Teorias</span>
+                <span>Avaliações</span><span>Lançamentos</span>
+              </div>
+              <section class="geek-news-section" aria-labelledby="geekNewsTitle">
+                <div class="geek-news-heading">
+                  <div>
+                    <div class="eyebrow">ATUALIZADAS AUTOMATICAMENTE</div>
+                    <h3 id="geekNewsTitle">Notícias Geek</h3>
+                    <p id="geekNewsStatus" class="geek-news-status" aria-live="polite">Preparando as notícias…</p>
+                  </div>
+                  <button id="refreshGeekNewsBtn" class="ghost" type="button">↻ Atualizar</button>
+                </div>
+                <div id="geekNewsFeed" class="geek-news-feed" aria-live="polite">
+                  <div class="empty">Carregando notícias Geek…</div>
+                </div>
+              </section>
+
+              <form id="geekPostForm" class="geek-composer">
+                <textarea id="geekPostText" maxlength="2000" placeholder="Compartilhe uma teoria, opinião ou novidade geek..." required></textarea>
+                <div class="geek-composer-bottom">
+                  <select id="geekCategory" aria-label="Categoria da publicação">
+                    <option value="anime">Anime</option>
+                    <option value="manga">Mangá</option>
+                    <option value="marvel">Marvel</option>
+                    <option value="dc">DC</option>
+                    <option value="filmes_series">Filmes e séries</option>
+                    <option value="hqs">HQs e quadrinhos</option>
+                    <option value="teorias">Teorias</option>
+                    <option value="avaliacoes">Avaliações</option>
+                    <option value="lancamentos">Lançamentos e notícias</option>
+                    <option value="outros">Outros</option>
+                  </select>
+                  <button class="primary" type="submit">Publicar ↗</button>
+                </div>
+              </form>
+              <div class="feed-tools"><h3>Comunidade Geek</h3><button id="refreshGeekBtn" class="ghost" type="button">↻ Atualizar</button></div>
+              <div id="geekFeed" class="feed"><div class="empty">Carregando a comunidade Geek…</div></div>
+            </div>
+
+            <div id="notificationsPanel" class="hidden">
             <div class="page-heading"><div><div class="eyebrow">ATIVIDADE</div><h2>Notificações</h2></div><button id="markNotificationsRead" class="ghost">Marcar como lidas</button></div>
             <div id="notificationsList" class="feed"><div class="empty">Carregando notificações…</div></div>
           </div>
@@ -125,7 +175,19 @@
             </div>
           </div>
           <div id="profilePanel" class="hidden">
-            <div class="page-heading"><div><div class="eyebrow">SEU ESPAÇO</div><h2>Meu perfil</h2></div></div>
+            <div class="page-heading">
+      <div><div class="eyebrow">SEU ESPAÇO</div><h2>Meu perfil</h2></div>
+      <button id="logoutBtn" class="ghost">Sair da conta</button>
+    </div>
+    <section class="profile-shortcuts">
+      <h3>Atalhos e configurações</h3>
+      <div>
+        <button class="ghost" data-panel="news">Notícias</button>
+        <button class="ghost" data-panel="social">Solicitações</button>
+        <button class="ghost" data-panel="search">Pesquisar pessoas</button>
+      </div>
+      <p>Gerencie sua privacidade e seus dados no formulário de edição abaixo.</p>
+    </section>
             <div id="myProfileStats" class="my-profile-stats"><div class="my-stat"><strong>—</strong><small>Publicações</small></div><div class="my-stat"><strong>—</strong><small>Seguidores</small></div><div class="my-stat"><strong>—</strong><small>Seguindo</small></div></div>
             <form id="profileForm" class="profile-card">
               <div class="avatar large" id="profileAvatar">O</div>

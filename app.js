@@ -7,6 +7,7 @@
     publicKey.length > 20 && !publicKey.includes("COLE_AQUI");
   let supabase = null, currentUser = null, authMode = "login", profile = null, selectedPostImage = null, selectedPostVideo = null, activeChatUser = null, activeConversationId = null;
 let notificationChannel = null;
+  let geekNewsTimer = null;
 
   const escapeHTML = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const initials = (s="O") => (s.trim()[0] || "O").toUpperCase();
@@ -51,7 +52,7 @@ let notificationChannel = null;
     const name = profile?.display_name || "Pessoa";
     const handle = profile?.username || "usuario";
     $("sideName").textContent = name; $("sideHandle").textContent = "@"+handle;
-    ["sideAvatar","composerAvatar","profileAvatar"].forEach(id=>{
+    ["sideAvatar","composerAvatar","profileAvatar","topAvatar"].forEach(id=>{
       const el=$(id); el.textContent=initials(name); el.style.backgroundImage="";
       if(profile?.avatar_url){el.innerHTML=`<img class="avatar-img" src="${escapeHTML(profile.avatar_url)}" alt="Foto de perfil">`;el.classList.add("has-photo");}else{el.innerHTML=escapeHTML(initials(name));el.classList.remove("has-photo");}
     });
@@ -63,7 +64,7 @@ let notificationChannel = null;
   async function enterApp() {
   show("authView", false);
   show("appView", true);
-  show("logoutBtn", true);
+  show("topbarActions", true);
   await loadProfile();
 
   if (typeof window.iniciarOrbitaPush === "function") {
@@ -90,19 +91,20 @@ let notificationChannel = null;
     })
     .subscribe();
 }
-async function loadFeed() {
-    $("feed").innerHTML = '<div class="empty">Buscando conversas…</div>';
+async function loadCommunityFeed(targetId, geekOnly=false) {
+    $(targetId).innerHTML = '<div class="empty">Buscando conversas…</div>';
     const { data, error } = await supabase.from("posts")
-      .select("id, content, image_url, video_url, media_type, created_at, author:profiles!posts_author_id_fkey(id, display_name, username, avatar_url), likes(user_id), comments(id)")
-      .order("created_at", {ascending:false}).limit(50);
-    if (error) { $("feed").innerHTML = '<div class="empty">Não foi possível carregar o feed. Confira as tabelas e as políticas do banco.</div>'; console.error(error); return; }
-    if (!data.length) { $("feed").innerHTML = '<div class="empty">Ainda não há publicações. Seja a primeira pessoa a iniciar uma conversa ✦</div>'; return; }
-    $("feed").innerHTML = data.map(post => {
+      .select("id, category, content, image_url, video_url, media_type, created_at, author:profiles!posts_author_id_fkey(id, display_name, username, avatar_url), likes(user_id), comments(id)")
+      .filter("category", geekOnly ? "neq" : "eq", "geral")
+    .order("created_at", {ascending:false}).limit(50);
+    if (error) { $(targetId).innerHTML = '<div class="empty">Não foi possível carregar o feed. Confira as tabelas e as políticas do banco.</div>'; console.error(error); return; }
+    if (!data.length) { $(targetId).innerHTML = '<div class="empty">Ainda não há publicações. Seja a primeira pessoa a iniciar uma conversa ✦</div>'; return; }
+    $(targetId).innerHTML = data.map(post => {
       const liked = (post.likes||[]).some(l=>l.user_id===currentUser.id);
       const author = post.author || {display_name:"Pessoa", username:"usuario"};
       const date = new Date(post.created_at).toLocaleString("pt-BR",{dateStyle:"medium",timeStyle:"short"});
       return `<article class="post" data-post="${post.id}">
-        <div class="post-head"><div class="avatar">${author.avatar_url?`<img class="avatar-img" src="${escapeHTML(author.avatar_url)}" alt="Foto de ${escapeHTML(author.display_name)}" loading="lazy">`:escapeHTML(initials(author.display_name))}</div><div class="post-author"><strong>${escapeHTML(author.display_name)}</strong><small>@${escapeHTML(author.username)} · ${date}</small></div></div>
+        <div class="post-head"><div class="avatar">${author.avatar_url?`<img class="avatar-img" src="${escapeHTML(author.avatar_url)}" alt="Foto de ${escapeHTML(author.display_name)}" loading="lazy">`:escapeHTML(initials(author.display_name))}</div><div class="post-author"><strong>${escapeHTML(author.display_name)}</strong><small>@${escapeHTML(author.username)} · ${date}</small></div></div>${geekOnly ? `<span class="geek-post-tag">${escapeHTML(post.category || "Geek")}</span>` : ""}
         <p class="post-content">${escapeHTML(post.content).replace(/\n/g,"<br>")}</p>
         ${renderPostMedia(post)}
         <div class="post-actions"><button class="like-btn ${liked?"liked":""}" data-like="${post.id}">${liked?"♥":"♡"} ${(post.likes||[]).length} curtidas</button><span>◌ ${(post.comments||[]).length} comentários</span></div>
@@ -123,7 +125,165 @@ async function loadFeed() {
 
 
 
-  async function getFollowState(userId){
+
+async function loadFeed() {
+  return loadCommunityFeed("feed", false);
+}
+
+
+async function loadGeekFeed() {
+  return loadCommunityFeed("geekFeed", true);
+}
+
+function safeGeekNewsUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function renderGeekNews(items) {
+  const container = $("geekNewsFeed");
+  container.replaceChildren();
+
+  if (!Array.isArray(items) || !items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Ainda não há notícias disponíveis. Tente atualizar em alguns instantes.";
+    container.appendChild(empty);
+    return;
+  }
+
+  for (const item of items) {
+    const articleUrl = safeGeekNewsUrl(item.url);
+    if (!articleUrl) continue;
+
+    const card = document.createElement("article");
+    card.className = "geek-news-card";
+
+    const imageUrl = safeGeekNewsUrl(item.image);
+    if (imageUrl) {
+      const media = document.createElement("div");
+      media.className = "geek-news-media";
+
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = "";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+
+      const fallback = document.createElement("div");
+      fallback.className = "geek-news-placeholder";
+      fallback.textContent = "ÓRBITA GEEK";
+      fallback.hidden = true;
+
+      img.addEventListener("error", () => {
+        img.remove();
+        fallback.hidden = false;
+      }, { once: true });
+
+      media.append(img, fallback);
+      card.appendChild(media);
+    } else {
+      const fallback = document.createElement("div");
+      fallback.className = "geek-news-placeholder";
+      fallback.textContent = "ÓRBITA GEEK";
+      card.appendChild(fallback);
+    }
+
+    const content = document.createElement("div");
+    content.className = "geek-news-content";
+
+    const meta = document.createElement("div");
+    meta.className = "geek-news-meta";
+
+    const category = document.createElement("span");
+    category.textContent = String(item.category || "Geek");
+
+    const source = document.createElement("span");
+    source.textContent = String(item.source || "Fonte");
+    meta.append(category, source);
+
+    const title = document.createElement("h4");
+    title.textContent = String(item.title || "Notícia Geek");
+
+    const description = document.createElement("p");
+    description.textContent = String(item.description || "Acesse a matéria original para conferir todos os detalhes.");
+
+    const footer = document.createElement("div");
+    footer.className = "geek-news-footer";
+
+    const date = document.createElement("time");
+    const parsedDate = item.date ? new Date(item.date) : null;
+    if (parsedDate && !Number.isNaN(parsedDate.getTime())) {
+      date.dateTime = parsedDate.toISOString();
+      date.textContent = parsedDate.toLocaleDateString("pt-BR");
+    }
+
+    const link = document.createElement("a");
+    link.href = articleUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Ler matéria ↗";
+
+    footer.append(date, link);
+    content.append(meta, title, description, footer);
+    card.appendChild(content);
+    container.appendChild(card);
+  }
+
+  if (!container.children.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Não foi possível exibir as notícias recebidas.";
+    container.appendChild(empty);
+  }
+}
+
+async function loadGeekNews() {
+  const container = $("geekNewsFeed");
+  const status = $("geekNewsStatus");
+  if (!container || !status) return;
+
+  if (!container.children.length) {
+    const loading = document.createElement("div");
+    loading.className = "empty";
+    loading.textContent = "Buscando notícias de anime, filmes e séries…";
+    container.appendChild(loading);
+  }
+
+  status.textContent = "Atualizando notícias…";
+
+  try {
+    const response = await fetch("/api/geek-news", { cache: "no-store" });
+    if (!response.ok) throw new Error("Servidor de notícias respondeu " + response.status);
+
+    const data = await response.json();
+    renderGeekNews(data.items);
+
+    const updated = data.updatedAt ? new Date(data.updatedAt) : new Date();
+    const time = Number.isNaN(updated.getTime())
+      ? ""
+      : updated.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+    const sources = Array.isArray(data.sources) ? data.sources.length : 0;
+    status.textContent = "Atualizado às " + time + (sources ? " · " + sources + " fontes" : "");
+  } catch (error) {
+    console.error("Erro ao carregar Notícias Geek:", error);
+    status.textContent = "Não foi possível atualizar. Tente novamente.";
+    if (!container.children.length || container.querySelector(".empty")) {
+      const message = document.createElement("div");
+      message.className = "empty";
+      message.textContent = "As notícias não puderam ser carregadas agora. Verifique sua conexão e tente novamente.";
+      container.replaceChildren(message);
+    }
+  }
+}
+
+
+async function getFollowState(userId){
     if(!currentUser || !userId) return {iFollow:false,theyFollow:false,mutual:false};
     const [out,back] = await Promise.all([
       supabase.from("followers").select("following_id").eq("follower_id",currentUser.id).eq("following_id",userId).maybeSingle(),
@@ -583,55 +743,82 @@ $("searchForm").addEventListener("submit",e=>{e.preventDefault();searchUsers($("
 }
 
 async function loadConversations(){
-    const box=$("conversationList");
+  const box=$("conversationList");
+  const {data,error}=await supabase
+    .from("conversations")
+    .select("id,user1,user2,updated_at")
+    .or(`user1.eq.${currentUser.id},user2.eq.${currentUser.id}`)
+    .order("updated_at",{ascending:false});
 
-    const {data,error}=await supabase
-      .from("conversations")
-      .select("id,user1,user2,updated_at")
-      .or(`user1.eq.${currentUser.id},user2.eq.${currentUser.id}`)
-      .order("updated_at",{ascending:false});
+  if(error){
+    console.error(error);
+    box.innerHTML='<div class="empty">Não foi possível carregar as conversas.</div>';
+    return;
+  }
 
-    if(error){
-      console.error(error);
-      box.innerHTML='<div class="empty">Não foi possível carregar as conversas.</div>';
-      return;
+  const rows=data||[];
+  if(!rows.length){
+    box.innerHTML='<div class="empty">Vocês poderão conversar quando se seguirem mutuamente.</div>';
+    return;
+  }
+
+  const contacts=rows.map(c=>({
+    conversation:c.id,
+    user:c.user1===currentUser.id?c.user2:c.user1
+  }));
+
+  const ids=[...new Set(contacts.map(c=>c.user))];
+  const conversationIds=contacts.map(c=>c.conversation);
+
+  const [userResult,messageResult]=await Promise.all([
+    supabase.from("profiles")
+      .select("id,display_name,username,avatar_url")
+      .in("id",ids),
+    supabase.from("messages")
+      .select("conversation_id,sender_id,content,created_at")
+      .in("conversation_id",conversationIds)
+      .order("created_at",{ascending:false})
+  ]);
+
+  if(userResult.error){
+    console.error(userResult.error);
+    box.innerHTML='<div class="empty">Não foi possível carregar os contatos.</div>';
+    return;
+  }
+
+  if(messageResult.error) console.error(messageResult.error);
+
+  const byId=new Map((userResult.data||[]).map(u=>[u.id,u]));
+  const latestByConversation=new Map();
+
+  (messageResult.data||[]).forEach(m=>{
+    if(!latestByConversation.has(m.conversation_id)){
+      latestByConversation.set(m.conversation_id,m);
     }
+  });
 
-    const rows=data||[];
+  box.innerHTML=contacts.filter(c=>byId.has(c.user)).map(c=>{
+    const u=byId.get(c.user);
+    const last=latestByConversation.get(c.conversation);
+    const avatar=u.avatar_url
+      ? `<img class="avatar-img" src="${escapeHTML(u.avatar_url)}" alt="">`
+      : escapeHTML(initials(u.display_name||"Pessoa"));
+    const preview=last
+      ? `${last.sender_id===currentUser.id?"Você: ":""}${last.content||"Mensagem"}`
+      : "Nenhuma mensagem ainda";
 
-    if(!rows.length){
-      box.innerHTML='<div class="empty">Vocês poderão conversar quando se seguirem mutuamente.</div>';
-      return;
-    }
+    return `<button class="conversation-item" data-chat="${u.id}" data-conversation="${c.conversation}" data-name="${escapeHTML(u.display_name||"Pessoa")}">
+      <span class="avatar conversation-avatar">${avatar}</span>
+      <span class="conversation-info">
+        <strong>${escapeHTML(u.display_name||"Pessoa")}</strong>
+        <small class="conversation-preview">${escapeHTML(preview)}</small>
+      </span>
+    </button>`;
+  }).join("")||'<div class="empty">Nenhuma conversa disponível.</div>';
 
-    const contacts=rows.map(c=>({
-      conversation:c.id,
-      user:c.user1===currentUser.id?c.user2:c.user1
-    }));
-
-    const ids=[...new Set(contacts.map(c=>c.user))];
-
-    const {data:users,error:userError}=await supabase
-      .from("profiles")
-      .select("id,display_name,username")
-      .in("id",ids);
-
-    if(userError){
-      console.error(userError);
-      box.innerHTML='<div class="empty">Não foi possível carregar os contatos.</div>';
-      return;
-    }
-
-    const byId=new Map((users||[]).map(u=>[u.id,u]));
-
-    box.innerHTML=contacts.filter(c=>byId.has(c.user)).map(c=>{
-      const u=byId.get(c.user);
-      return `<button class="conversation-item" data-chat="${u.id}" data-conversation="${c.conversation}" data-name="${escapeHTML(u.display_name||"Pessoa")}"><strong>${escapeHTML(u.display_name||"Pessoa")}</strong><small>@${escapeHTML(u.username||"usuario")}</small></button>`;
-    }).join("")||'<div class="empty">Nenhuma conversa disponível.</div>';
-
-    box.querySelectorAll("[data-chat]").forEach(b=>{
-      b.onclick=()=>openChat(b.dataset.chat,b.dataset.name,b.dataset.conversation);
-    });
+  box.querySelectorAll("[data-chat]").forEach(b=>{
+    b.onclick=()=>openChat(b.dataset.chat,b.dataset.name,b.dataset.conversation);
+  });
 }
 
 async function openChat(userId,name,conversationId=null){
@@ -658,13 +845,7 @@ async function openChat(userId,name,conversationId=null){
 
     activeChatUser=userId;
 
-    show("messagesPanel",true);
-    show("feedPanel",false);
-    show("profilePanel",false);
-    show("newsPanel",false);
-    show("socialPanel",false);
-    show("searchPanel",false);
-    show("notificationsPanel",false);
+    openPanel("messages", false);
 
     $("chatHeader").textContent=name||"Conversa privada";
     show("messageForm",true);
@@ -809,7 +990,7 @@ async function editPost(id, oldContent){
     }
   });
 
-  $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();currentUser=null;show("appView",false);show("authView",true);show("logoutBtn",false);});
+  $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();currentUser=null;show("appView",false);show("authView",true);show("topbarActions",false);});
   $("postText").addEventListener("input",()=> $("charCount").textContent=$("postText").value.length+"/2000");
   function validateImage(file){if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type))return "Use JPG, PNG, WEBP ou GIF.";if(file.size>5*1024*1024)return "A imagem deve ter no máximo 5 MB.";return "";}
   async function uploadImage(file,folder){const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];const path=`${currentUser.id}/${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;const {error}=await supabase.storage.from("orbita-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(error)throw error;return supabase.storage.from("orbita-media").getPublicUrl(path).data.publicUrl;}
@@ -919,7 +1100,8 @@ async function editPost(id, oldContent){
       const {error}=await supabase.from("posts").insert({
         author_id:currentUser.id,
         content:content||" ",
-        image_url,video_url,media_type
+        image_url,video_url,media_type,
+        category:"geral"
       });
       if(error)throw error;
 
@@ -944,6 +1126,33 @@ async function editPost(id, oldContent){
       submit.disabled=false;
     }
   });
+
+  $("geekPostForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const content=$("geekPostText").value.trim();
+    if(!content) return toast("Escreva algo antes de publicar.");
+    const submit=$("geekPostForm").querySelector('button[type="submit"]');
+    submit.disabled=true;
+    try{
+      const {error}=await supabase.from("posts").insert({
+        author_id:currentUser.id,
+        content,
+        category:$("geekCategory").value
+      });
+      if(error) throw error;
+      $("geekPostText").value="";
+      toast("Publicação enviada para a ÓRBITA Geek!");
+      await loadGeekFeed();
+    }catch(error){
+      console.error(error);
+      toast("Não foi possível publicar: "+error.message);
+    }finally{
+      submit.disabled=false;
+    }
+  });
+
+  $("refreshGeekBtn").addEventListener("click",loadGeekFeed);
+  $("refreshGeekNewsBtn")?.addEventListener("click",loadGeekNews);
 
   $("avatarInput").addEventListener("change",async()=>{const file=$("avatarInput").files[0];if(!file)return;const check=validateImage(file);if(check){toast(check);$("avatarInput").value="";return;}try{const avatar_url=await uploadImage(file,"avatar");const {data,error}=await supabase.from("profiles").update({avatar_url,updated_at:new Date().toISOString()}).eq("id",currentUser.id).select().single();if(error)throw error;profile=data;updateProfileUI();toast("Foto de perfil atualizada!");}catch(error){toast("Não foi possível atualizar a foto: "+error.message);}finally{$("avatarInput").value="";}});
   $("refreshBtn").addEventListener("click",loadFeed);
@@ -992,11 +1201,40 @@ async function editPost(id, oldContent){
   document.querySelectorAll(".news-category").forEach(b=>b.addEventListener("click",()=>loadNews(b.dataset.news)));
   $("refreshNewsBtn")?.addEventListener("click",()=>loadNews());
 
-  document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));
-    show("feedPanel",b.dataset.panel==="feed");show("profilePanel",b.dataset.panel==="profile");show("newsPanel",b.dataset.panel==="news");show("socialPanel",b.dataset.panel==="social");show("messagesPanel",b.dataset.panel==="messages");show("searchPanel",b.dataset.panel==="search");show("notificationsPanel",b.dataset.panel==="notifications");
-    if(b.dataset.panel==="news") loadNews(); if(b.dataset.panel==="profile") loadOwnProfileExtras(); if(b.dataset.panel==="social") loadRequests(); if(b.dataset.panel==="messages") loadConversations(); if(b.dataset.panel==="notifications") loadNotifications();
-  }));
+  function openPanel(panel, shouldLoad=true){
+    const panels=["feed","profile","news","social","messages","search","notifications","geek"];
+    panels.forEach(name=>show(name+"Panel",name===panel));
+    document.querySelectorAll(".nav-item").forEach(x=>{
+      x.classList.toggle("active",x.dataset.panel===panel);
+    });
+
+    if(geekNewsTimer) {
+      clearInterval(geekNewsTimer);
+      geekNewsTimer = null;
+    }
+    if(!shouldLoad) return;
+    if(panel==="news") loadNews();
+    if(panel==="profile") loadOwnProfileExtras();
+    if(panel==="social") loadRequests();
+    if(panel==="messages") loadConversations();
+    if(panel==="notifications") loadNotifications();
+    if(panel==="geek") {
+      loadGeekFeed();
+      loadGeekNews();
+      geekNewsTimer = setInterval(() => {
+        if (!$("geekPanel").classList.contains("hidden")) loadGeekNews();
+      }, 15 * 60 * 1000);
+    }
+  }
+
+  document.querySelectorAll("[data-panel]").forEach(b=>{
+    b.addEventListener("click",()=>openPanel(b.dataset.panel));
+  });
+
+  $("profileBtn").addEventListener("click",()=>openPanel("profile"));
+  $("notificationsBtn").addEventListener("click",()=>openPanel("notifications"));
+
+
 
   if(!configured) {
     setConnection("Configuração pendente");

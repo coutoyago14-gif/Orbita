@@ -616,3 +616,209 @@ select:focus {
   --violet: #a855f7;
   --cyan: #c084fc;
 }
+
+/* ORBITA — AJUSTE DO CABECALHO MOBILE */
+@media (max-width: 700px) {
+  .topbar {
+    height: calc(70px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    align-items: center;
+  }
+
+  .brand {
+    min-height: 48px;
+    align-items: center;
+  }
+}
+
+
+/* ÓRBITA — cabeçalho e navegação atualizados */
+.topbar-actions{display:flex;align-items:center;gap:12px;margin-left:8px}
+.topbar-icon,.topbar-profile{position:relative;border:0;background:transparent;color:var(--text);display:grid;place-items:center}
+.topbar-icon{width:40px;height:40px;border-radius:12px;font-size:25px}
+.topbar-icon:hover{background:#a855f722}
+.topbar-profile{padding:0;border-radius:50%}
+.topbar-profile .avatar{width:38px;height:38px;min-width:38px;min-height:38px;flex-basis:38px}
+.topbar-icon .nav-badge{position:absolute;top:-2px;right:-5px;margin:0;transform:none}
+.profile-shortcuts{padding:14px;margin:14px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.profile-shortcuts h3{margin:0 0 12px;font-size:14px}
+.profile-shortcuts>div{display:flex;gap:8px;flex-wrap:wrap}
+.profile-shortcuts p{font-size:11px;color:var(--muted);margin:12px 0 0}
+.geek-intro{font-size:13px;color:var(--muted);line-height:1.6}
+.geek-categories{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 18px}
+.geek-categories span,.geek-post-tag{font-size:10px;color:#e9d5ff;background:#7e22ce22;border:1px solid #a855f755;border-radius:99px;padding:6px 10px}
+.geek-composer{padding:15px;border:1px solid #a855f755;border-radius:16px;background:linear-gradient(145deg,#1a1029,#100b1c)}
+.geek-composer textarea{width:100%;min-height:85px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:inherit}
+.geek-composer-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #ffffff14;padding-top:12px}
+.geek-composer select{min-width:0;max-width:65%;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.geek-post-tag{display:inline-block;margin-top:12px;text-transform:capitalize}
+.conversation-item{display:flex;align-items:center;gap:10px;text-align:left;min-width:0}
+.conversation-avatar{width:42px;height:42px;min-width:42px;min-height:42px;flex-basis:42px}
+.conversation-info{display:block;min-width:0;flex:1}
+.conversation-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.conversation-info .conversation-preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:10px;color:var(--muted);margin-top:5px}
+
+@media(max-width:700px){
+  .topbar{gap:8px}
+  .topbar-actions{gap:7px;margin-left:2px}
+  .topbar-icon{width:34px;height:38px}
+  .topbar-profile .avatar{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
+  .sidebar nav{justify-content:space-around;overflow:visible}
+  .nav-item[data-panel="news"],
+  .nav-item[data-panel="social"],
+  .nav-item[data-panel="search"]{display:none}
+  .nav-item[data-panel="feed"],
+  .nav-item[data-panel="messages"],
+  .nav-item[data-panel="geek"]{display:flex;flex:1 1 0;min-width:0}
+  .conversation-list{display:grid;overflow:visible}
+  .conversation-item{min-width:0;width:100%}
+  .geek-composer-bottom{align-items:stretch}
+  .geek-composer-bottom select{flex:1}
+}
+
+
+/* ORBITA GEEK NEWS — AUTOMATIC FEED */
+.geek-news-section {
+  margin: 28px 0 34px;
+  padding: 20px;
+  border: 1px solid #8b5cf655;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #171020, #0c0813);
+  box-shadow: 0 10px 30px #0004;
+}
+
+.geek-news-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.geek-news-heading h3 {
+  margin: 5px 0;
+  color: #f5eaff;
+  font-size: 21px;
+}
+
+.geek-news-status {
+  margin: 5px 0 0;
+  color: #ad9abc;
+  font-size: 12px;
+}
+
+.geek-news-feed {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.geek-news-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #8b5cf644;
+  border-radius: 16px;
+  background: #100b19;
+  transition: border-color .2s ease, transform .2s ease;
+}
+
+.geek-news-card:hover {
+  border-color: #c084fc;
+  transform: translateY(-2px);
+}
+
+.geek-news-media,
+.geek-news-placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #28133e, #100b19);
+}
+
+.geek-news-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.geek-news-placeholder {
+  display: grid;
+  place-items: center;
+  color: #c084fc;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.geek-news-content {
+  padding: 14px;
+}
+
+.geek-news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #c4a5fd;
+  font-size: 11px;
+}
+
+.geek-news-meta span + span::before {
+  content: "•";
+  margin-right: 8px;
+  color: #80649d;
+}
+
+.geek-news-content h4 {
+  margin: 10px 0;
+  color: #f5eaff;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.geek-news-content p {
+  margin: 0;
+  color: #c4b3d8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.geek-news-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 15px;
+  color: #a994bd;
+  font-size: 11px;
+}
+
+.geek-news-footer a {
+  color: #d8b4fe;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.geek-news-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .geek-news-section {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .geek-news-feed {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .geek-news-heading {
+    align-items: flex-start;
+  }
+
+  .geek-news-heading h3 {
+    font-size: 19px;
+  }
+}
