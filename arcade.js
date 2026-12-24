@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let client = null, user = null, refreshTimer = null, activeRoom = null, initialized = false;
+  let client = null, user = null, refreshTimer = null, activeRoom = null, initialized = false, rtcStarted = false;
   const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
   const supa = () => window.supabaseClient || window.orbitaSupabase || null;
@@ -21,6 +21,18 @@
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
     $("arcadeStart")?.addEventListener("click", startRoom);
     $("arcadeClose")?.addEventListener("click", closeRoom);
+    document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
+      const key=btn.dataset.arcadeKey;
+      btn.addEventListener("pointerdown",e=>{e.preventDefault();window.OrbitaArcadeRTC?.sendInput(key,true);});
+      ["pointerup","pointercancel","pointerleave"].forEach(ev=>btn.addEventListener(ev,e=>{e.preventDefault();window.OrbitaArcadeRTC?.sendInput(key,false);}));
+    });
+    document.addEventListener("keydown",e=>{const map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",z:"b",x:"a",a:"y",s:"x"};const k=map[e.key];if(k&&!e.repeat&&activeRoom&&!window.OrbitaArcadeRTC?.isHost)window.OrbitaArcadeRTC?.sendInput(k,true);});
+    document.addEventListener("keyup",e=>{const map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",z:"b",x:"a",a:"y",s:"x"};const k=map[e.key];if(k&&activeRoom&&!window.OrbitaArcadeRTC?.isHost)window.OrbitaArcadeRTC?.sendInput(k,false);});
+    window.addEventListener("orbita:arcade-remote-track",e=>{const v=$("arcadeRemoteVideo");if(v&&e.detail.stream){v.srcObject=e.detail.stream;v.play().catch(()=>{});}});
+    window.addEventListener("orbita:arcade-rtc-state",e=>{const el=$("arcadeRtcStatus");if(el)el.textContent=e.detail.state==="connected"?(e.detail.role==="host"?"Sinalização conectada. Aguardando jogadores…":"Conectado ao anfitrião. Aguardando vídeo…"):"Multiplayer desconectado.";});
+    window.addEventListener("orbita:arcade-peer-state",e=>{const el=$("arcadeRtcStatus");if(el)el.textContent="Conexão com jogador: "+e.detail.state;});
+    window.addEventListener("orbita:arcade-input",e=>{window.dispatchEvent(new CustomEvent("orbita:game-input",{detail:e.detail}));});
+    window.addEventListener("orbita:arcade-error",e=>say("Multiplayer: "+e.detail.message));
     await loadRooms();
     if(refreshTimer) clearInterval(refreshTimer);
     refreshTimer=setInterval(()=>{ if(!$("arcadePanel")?.classList.contains("hidden")) loadRooms(); },12000);
