@@ -1202,7 +1202,7 @@ async function editPost(id, oldContent){
   $("refreshNewsBtn")?.addEventListener("click",()=>loadNews());
 
   function openPanel(panel, shouldLoad=true){
-    const panels=["feed","profile","news","social","messages","search","notifications","geek"];
+    const panels=["feed","profile","news","social","messages","search","notifications","geek","arcade"];
     panels.forEach(name=>show(name+"Panel",name===panel));
     document.querySelectorAll(".nav-item").forEach(x=>{
       x.classList.toggle("active",x.dataset.panel===panel);
@@ -1213,6 +1213,7 @@ async function editPost(id, oldContent){
       geekNewsTimer = null;
     }
     if(!shouldLoad) return;
+    if(panel==="arcade") window.dispatchEvent(new Event("orbita:arcade-open"));
     if(panel==="news") loadNews();
     if(panel==="profile") loadOwnProfileExtras();
     if(panel==="social") loadRequests();
