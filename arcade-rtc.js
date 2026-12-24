@@ -17,7 +17,7 @@
   async function handleSignal(payload){
     if(!payload||payload.roomId!==room.id||payload.from===user.id)return;
     if(payload.to&&payload.to!==user.id)return;
-    if(payload.kind==="hello"&&isHost){const pc=pcFor(payload.from);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await send({kind:"offer",to:payload.from,description:pc.localDescription});}
+    if(payload.kind==="host-ready"&&!isHost){await send({kind:"hello",to:hostId});}\n    else if(payload.kind==="hello"&&isHost){const pc=pcFor(payload.from);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await send({kind:"offer",to:payload.from,description:pc.localDescription});}
     else if(payload.kind==="offer"&&!isHost){const pc=pcFor(payload.from);await pc.setRemoteDescription(payload.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send({kind:"answer",to:payload.from,description:pc.localDescription});}
     else if(payload.kind==="answer"&&isHost){const pc=peers.get(payload.from);if(pc)await pc.setRemoteDescription(payload.description);}
     else if(payload.kind==="ice"){const pc=peers.get(payload.from);if(pc&&payload.candidate)try{await pc.addIceCandidate(payload.candidate);}catch(e){console.warn("ICE candidate:",e);}}
