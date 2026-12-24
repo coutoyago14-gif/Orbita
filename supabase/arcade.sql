@@ -24,13 +24,13 @@ create index if not exists arcade_rooms_open_idx on public.arcade_rooms(status,c
 alter table public.arcade_rooms enable row level security;
 alter table public.arcade_room_players enable row level security;
 drop policy if exists "arcade rooms visible" on public.arcade_rooms;
-create policy "arcade rooms visible" on public.arcade_rooms for select to authenticated using (status <> 'closed' and (not is_private or host_id=auth.uid() or exists(select 1 from public.arcade_room_players p where p.room_id=id and p.user_id=auth.uid())));
+create policy "arcade rooms visible" on public.arcade_rooms for select to authenticated using (status <> 'closed' and (not is_private or host_id=auth.uid()));
 drop policy if exists "arcade host creates room" on public.arcade_rooms;
 create policy "arcade host creates room" on public.arcade_rooms for insert to authenticated with check (host_id=auth.uid());
 drop policy if exists "arcade host updates room" on public.arcade_rooms;
 create policy "arcade host updates room" on public.arcade_rooms for update to authenticated using(host_id=auth.uid()) with check(host_id=auth.uid());
 drop policy if exists "arcade players visible" on public.arcade_room_players;
-create policy "arcade players visible" on public.arcade_room_players for select to authenticated using (exists(select 1 from public.arcade_rooms r where r.id=room_id and (not r.is_private or r.host_id=auth.uid() or exists(select 1 from public.arcade_room_players me where me.room_id=room_id and me.user_id=auth.uid()))));
+create policy "arcade players visible" on public.arcade_room_players for select to authenticated using (exists(select 1 from public.arcade_rooms r where r.id=room_id and (not r.is_private or r.host_id=auth.uid())));
 drop policy if exists "arcade player joins self" on public.arcade_room_players;
 create policy "arcade player joins self" on public.arcade_room_players for insert to authenticated with check(user_id=auth.uid() and seat=1 and exists(select 1 from public.arcade_rooms r where r.id=room_id and r.host_id=auth.uid()));
 drop policy if exists "arcade player leaves self" on public.arcade_room_players;
