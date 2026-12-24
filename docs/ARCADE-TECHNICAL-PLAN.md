@@ -1,0 +1,39 @@
+# ÓRBITA ARCADE — plano técnico da próxima etapa
+
+## Estado atual
+- Lobby público e assentos de até cinco participantes implementados na branch `feature/orbita-arcade`.
+- O schema inicial está em `supabase/arcade.sql`.
+- O usuário informou que executou o SQL com sucesso.
+- O cliente Supabase principal é exposto em `window.orbitaSupabase` para reutilização pelo módulo Arcade.
+- O lobby ainda precisa ser testado em uma implantação de preview com duas contas reais.
+
+## Emulação e licenças
+A opção inicial para avaliação é EmulatorJS 4.x, que declara GPL-3.0 e oferece suporte SNES por cores WebAssembly. Não copiar arquivos do CDN para o produto nem redistribuir builds sem fixar versão, obter os fontes correspondentes e cumprir GPL-3.0 (incluindo avisos, licença e oferta/acesso ao código-fonte correspondente). Cada core tem licença própria; gerar um inventário SBOM/licenças antes de qualquer release comercial.
+Referências:
+- https://github.com/EmulatorJS/EmulatorJS
+- https://github.com/EmulatorJS/EmulatorJS/blob/main/LICENSE
+- https://bsnes.github.io/
+
+## Arquitetura multiplayer proposta
+O modelo aprovado pelo produto é host no aparelho do primeiro jogador. O host executa a emulação; os outros participantes enviam inputs e recebem áudio/vídeo via WebRTC. O Supabase Realtime serve apenas para sinalização, presença e estado da sala; não transportar frames pelo banco.
+Antes de codificar streaming, fazer um protótipo isolado para validar:
+1. Android WebView/Chrome consegue inicializar o core SNES em aparelhos-alvo.
+2. O core detecta corretamente o Super Multitap e apresenta cinco portas/controles.
+3. O host consegue capturar canvas/áudio e publicar uma track WebRTC.
+4. Quatro convidados recebem vídeo/áudio com latência aceitável.
+5. Input remoto chega ao host com ordenação, autenticação e limite de frequência.
+6. STUN/TURN funciona em redes móveis e Wi-Fi com NAT; TURN pode ter custo.
+
+## Etapas de implementação
+1. Preview e teste do lobby, RLS e RPC com duas contas; corrigir erros.
+2. Spike de emulação SNES e cinco controles, sem ROM no repositório/CDN.
+3. Protótipo WebRTC host→convidados e canal de dados de inputs.
+4. Integração com salas autenticadas, reconexão e encerramento seguro.
+5. Testes de carga/latência e revisão de licenças antes de publicar.
+
+## Segurança e direitos
+- Nunca colocar a ROM fornecida pelo usuário no GitHub, Vercel, APK ou CDN. O jogador seleciona/carrega localmente uma cópia que tenha direito de usar.
+- Nunca incluir chaves Supabase service_role no cliente.
+- Entrada em sala deve continuar limitada por RPC transacional; não confiar em assento enviado pelo navegador.
+- Host desconectado encerra a sessão na primeira versão; migração de host fica para depois.
+- Não anunciar multiplayer de cinco jogadores até o teste real confirmar Super Multitap, WebRTC e Android WebView.
