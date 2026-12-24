@@ -30,7 +30,7 @@
     channel.on("broadcast",{event:"signal"},({payload})=>handleSignal(payload).catch(e=>{console.error(e);emit("orbita:arcade-error",{message:e.message});}));
     const status=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Tempo esgotado ao conectar à sala.")),12000);channel.subscribe(s=>{if(s==="SUBSCRIBED"){clearTimeout(timer);resolve(s);}else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Não foi possível autorizar o canal multiplayer. Confira as políticas Realtime do Supabase."));}});});
     emit("orbita:arcade-rtc-state",{state:"connected",role:isHost?"host":"guest"});
-    if(!isHost)await send({kind:"hello",to:hostId});
+    if(isHost)await send({kind:"host-ready"}); else await send({kind:"hello",to:hostId});
     return status;
   }
   function sendInput(button,pressed){
