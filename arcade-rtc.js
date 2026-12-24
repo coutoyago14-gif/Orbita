@@ -1,7 +1,7 @@
 (() => {
   const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
   let client=null, channel=null, room=null, user=null, hostId=null, isHost=false;
-  const peers=new Map();
+  const peers=new Map(), dataChannels=new Map();
   let localStream=null, closed=false;
   const emit=(name,detail={})=>window.dispatchEvent(new CustomEvent(name,{detail}));
   const send=async(payload)=>{ if(!channel) throw new Error("Canal de sinalização indisponível."); return channel.send({type:"broadcast",event:"signal",payload:{...payload,from:user.id,roomId:room.id}}); };
@@ -13,7 +13,7 @@
     if(isHost){ if(localStream) localStream.getTracks().forEach(t=>pc.addTrack(t,localStream)); const dc=pc.createDataChannel("orbita-input",{ordered:true}); wireData(id,dc); }
     return pc;
   };
-  function wireData(id,dc){dc.onopen=()=>emit("orbita:arcade-data-open",{userId:id});dc.onclose=()=>emit("orbita:arcade-data-close",{userId:id});dc.onmessage=e=>{let msg;try{msg=JSON.parse(e.data);}catch{return;}if(isHost&&msg.type==="input")emit("orbita:arcade-input",{userId:id,...msg});};}
+  function wireData(id,dc){dataChannels.set(id,dc);dc.onopen=()=>emit("orbita:arcade-data-open",{userId:id});dc.onclose=()=>emit("orbita:arcade-data-close",{userId:id});dc.onmessage=e=>{let msg;try{msg=JSON.parse(e.data);}catch{return;}if(isHost&&msg.type==="input")emit("orbita:arcade-input",{userId:id,...msg});};}
   async function handleSignal(payload){
     if(!payload||payload.roomId!==room.id||payload.from===user.id)return;
     if(payload.to&&payload.to!==user.id)return;
@@ -34,6 +34,6 @@
   }
   function sendInput(button,pressed){if(isHost){emit("orbita:arcade-input",{userId:user.id,button,pressed});return;}for(const pc of peers.values()){const dc=pc.createDataChannels?.[0];if(dc?.readyState==="open")dc.send(JSON.stringify({type:"input",button,pressed}));} }
   function broadcastInput(button,pressed){if(isHost)return;for(const pc of peers.values())pc.getSenders();if(channel)send({kind:"input",button,pressed}).catch(console.error);}
-  function stop(){closed=true;for(const pc of peers.values())pc.close();peers.clear();if(channel&&client)client.removeChannel(channel);channel=null;room=null;user=null;localStream=null;emit("orbita:arcade-rtc-state",{state:"disconnected"});}
-  window.OrbitaArcadeRTC={start,stop,sendInput:broadcastInput,get isHost(){return isHost;}};
+  function stop(){closed=true;for(const pc of peers.values())pc.close();peers.clear();dataChannels.clear();if(channel&&client)client.removeChannel(channel);channel=null;room=null;user=null;localStream=null;emit("orbita:arcade-rtc-state",{state:"disconnected"});}
+  window.OrbitaArcadeRTC={start,stop,sendInput,get isHost(){return isHost;}};
 })();
