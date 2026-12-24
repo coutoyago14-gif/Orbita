@@ -32,8 +32,11 @@
     if(!isHost)await send({kind:"hello",to:hostId});
     return status;
   }
-  function sendInput(button,pressed){if(isHost){emit("orbita:arcade-input",{userId:user.id,button,pressed});return;}for(const pc of peers.values()){const dc=pc.createDataChannels?.[0];if(dc?.readyState==="open")dc.send(JSON.stringify({type:"input",button,pressed}));} }
-  function broadcastInput(button,pressed){if(isHost)return;for(const pc of peers.values())pc.getSenders();if(channel)send({kind:"input",button,pressed}).catch(console.error);}
+  function sendInput(button,pressed){
+    if(isHost){emit("orbita:arcade-input",{userId:user.id,button,pressed});return;}
+    const dc=dataChannels.get(hostId);
+    if(dc?.readyState==="open")dc.send(JSON.stringify({type:"input",button,pressed}));
+  }
   function stop(){closed=true;for(const pc of peers.values())pc.close();peers.clear();dataChannels.clear();if(channel&&client)client.removeChannel(channel);channel=null;room=null;user=null;localStream=null;emit("orbita:arcade-rtc-state",{state:"disconnected"});}
   window.OrbitaArcadeRTC={start,stop,sendInput,get isHost(){return isHost;}};
 })();
