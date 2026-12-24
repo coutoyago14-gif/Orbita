@@ -62,7 +62,7 @@ grant select,insert,update on public.arcade_room_players to authenticated;
 
 -- Sinalização WebRTC privada: somente membros ativos da sala podem publicar/receber.
 -- Execute este bloco após o SQL inicial do Arcade.
-alter table realtime.messages enable row level security;
+-- realtime.messages ja possui RLS gerenciado pelo Supabase; nao tente alterar a tabela.
 drop policy if exists "arcade members receive signaling" on realtime.messages;
 create policy "arcade members receive signaling"
 on realtime.messages for select to authenticated
