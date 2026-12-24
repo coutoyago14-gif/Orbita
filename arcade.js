@@ -1,0 +1,105 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let client = null, user = null, refreshTimer = null, activeRoom = null;
+  const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
+  const supa = () => window.supabaseClient || window.orbitaSupabase || null;
+  async function init() {
+    client = supa();
+    if (!client && window.supabase?.createClient && window.ORBITA_CONFIG?.SUPABASE_URL && window.ORBITA_CONFIG?.SUPABASE_ANON_KEY) {
+      client = window.supabase.createClient(window.ORBITA_CONFIG.SUPABASE_URL, window.ORBITA_CONFIG.SUPABASE_ANON_KEY);
+    }
+    if (!client) { say("Não foi possível acessar o Supabase nesta sessão."); return; }
+    const {data,error}=await client.auth.getUser();
+    if(error || !data.user){say("Entre na sua conta ÓRBITA para usar o Arcade.");return;}
+    user=data.user;
+    $("arcadeCreateForm")?.addEventListener("submit", createRoom);
+    $("arcadeRefresh")?.addEventListener("click", loadRooms);
+    $("arcadeRoomCodeForm")?.addEventListener("submit", joinByCode);
+    $("arcadeLeave")?.addEventListener("click", leaveRoom);
+    $("arcadeStart")?.addEventListener("click", startRoom);
+    $("arcadeClose")?.addEventListener("click", closeRoom);
+    await loadRooms();
+    if(refreshTimer) clearInterval(refreshTimer);
+    refreshTimer=setInterval(()=>{ if(!$("arcadePanel")?.classList.contains("hidden")) loadRooms(); },12000);
+  }
+  async function loadRooms(){
+    if(!client || !user) return;
+    const box=$("arcadeRooms");
+    box.innerHTML='<div class="empty">Carregando salas…</div>';
+    const {data,error}=await client.from("arcade_rooms").select("id,code,title,host_id,status,max_players,created_at,arcade_room_players(user_id,seat,status)").in("status",["waiting","playing"]).order("created_at",{ascending:false}).limit(40);
+    if(error){box.innerHTML='<div class="empty">O banco do Arcade ainda não está configurado. Execute arcade.sql no SQL Editor do Supabase.</div>';say("Configuração do banco pendente.");return;}
+    if(!data?.length){box.innerHTML='<div class="empty">Nenhuma sala aberta. Crie a primeira partida!</div>';return;}
+    box.innerHTML=data.map(r=>{
+      const players=(r.arcade_room_players||[]).filter(p=>p.status==="joined").length;
+      return '<article class="arcade-room"><div><strong>'+esc(r.title)+'</strong><small>Código '+esc(r.code)+' · '+players+'/'+r.max_players+' jogadores · '+(r.status==="playing"?"Em partida":"Aguardando")+'</small></div><button class="primary" data-join-room="'+esc(r.id)+'" '+(players>=r.max_players||r.status!=="waiting"?"disabled":"")+'>Entrar</button></article>';
+    }).join("");
+    box.querySelectorAll("[data-join-room]").forEach(b=>b.addEventListener("click",()=>joinRoom(b.dataset.joinRoom)));
+  }
+  async function createRoom(e){
+    e.preventDefault();
+    if(!client||!user)return;
+    const title=$("arcadeRoomTitle").value.trim()||"Super Bomberman 4";
+    const isPrivate=$("arcadePrivate").checked;
+    say("Criando sala…");
+    const code=Math.random().toString(36).slice(2,8).toUpperCase();
+    const {data,error}=await client.from("arcade_rooms").insert({code,title,host_id:user.id,is_private:isPrivate,status:"waiting",max_players:5,game_key:"super-bomberman-4"}).select("id,code,title,host_id,status,max_players").single();
+    if(error){say("Não foi possível criar. Confira se executou arcade.sql.");return;}
+    const {error:seatError}=await client.from("arcade_room_players").insert({room_id:data.id,user_id:user.id,seat:1,status:"joined"});
+    if(seatError){await client.from("arcade_rooms").delete().eq("id",data.id);say("Sala criada, mas não foi possível reservar o assento.");return;}
+    $("arcadeCreateForm").reset(); await showRoom(data); await loadRooms();
+  }
+  async function joinRoom(id){
+    const {data,error}=await client.rpc("orbita_arcade_join_room",{p_room_id:id});
+    if(error){say(error.message.includes("full")?"Sala lotada.":"Não foi possível entrar nessa sala.");return;}
+    const {data:room}=await client.from("arcade_rooms").select("id,code,title,host_id,status,max_players").eq("id",id).single();
+    if(room) await showRoom(room);
+    await loadRooms();
+  }
+  async function joinByCode(e){
+    e.preventDefault();
+    const code=$("arcadeJoinCode").value.trim().toUpperCase();
+    const {data,error}=await client.from("arcade_rooms").select("id").eq("code",code).eq("is_private",false).eq("status","waiting").maybeSingle();
+    if(error||!data){say("Sala não encontrada ou privada. Convites privados serão adicionados na próxima etapa.");return;}
+    await joinRoom(data.id);
+  }
+  async function showRoom(room){
+    activeRoom=room;
+    $("arcadeActiveRoom").classList.remove("hidden");
+    $("arcadeActiveTitle").textContent=room.title;
+    $("arcadeActiveCode").textContent=room.code;
+    $("arcadeStart").classList.toggle("hidden",room.host_id!==user.id);
+    $("arcadeClose").classList.toggle("hidden",room.host_id!==user.id);
+    $("arcadeLeave").classList.remove("hidden");
+    await loadPlayers();
+  }
+  async function loadPlayers(){
+    if(!activeRoom)return;
+    const {data,error}=await client.from("arcade_room_players").select("user_id,seat,status").eq("room_id",activeRoom.id).eq("status","joined").order("seat");
+    if(error)return;
+    const ids=(data||[]).map(x=>x.user_id);
+    let names={};
+    if(ids.length){const {data:profiles}=await client.from("profiles").select("id,display_name,username").in("id",ids);(profiles||[]).forEach(p=>names[p.id]=p.display_name||p.username||"Jogador");}
+    $("arcadePlayers").innerHTML=(data||[]).map(p=>'<div class="arcade-player"><span>Jogador '+p.seat+'</span><strong>'+esc(names[p.user_id]||"Participante")+(p.user_id===activeRoom.host_id?' · Anfitrião':'')+'</strong></div>').join("")||'<div class="empty">Aguardando jogadores…</div>';
+  }
+  async function leaveRoom(){
+    if(!activeRoom)return;
+    await client.from("arcade_room_players").update({status:"left"}).eq("room_id",activeRoom.id).eq("user_id",user.id);
+    activeRoom=null;$("arcadeActiveRoom").classList.add("hidden");$("arcadeLeave").classList.add("hidden");say("Você saiu da sala.");loadRooms();
+  }
+  async function startRoom(){
+    if(!activeRoom||activeRoom.host_id!==user.id)return;
+    const {error}=await client.from("arcade_rooms").update({status:"playing"}).eq("id",activeRoom.id).eq("host_id",user.id);
+    if(error){say("Não foi possível iniciar a sala.");return;}
+    activeRoom.status="playing";say("Sala iniciada. A transmissão/emulação será habilitada na próxima etapa técnica.");
+  }
+  async function closeRoom(){
+    if(!activeRoom||activeRoom.host_id!==user.id)return;
+    const {error}=await client.from("arcade_rooms").update({status:"closed"}).eq("id",activeRoom.id).eq("host_id",user.id);
+    if(error){say("Não foi possível fechar a sala.");return;}
+    await leaveRoom();say("Sala encerrada.");
+  }
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)loadPlayers();});
+  window.addEventListener("orbita:arcade-open",init);
+  document.addEventListener("DOMContentLoaded",()=>{if(!$("arcadePanel")?.classList.contains("hidden"))init();});
+})();
