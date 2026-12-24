@@ -59,3 +59,29 @@ revoke all on function public.orbita_arcade_join_room(uuid) from public;
 grant execute on function public.orbita_arcade_join_room(uuid) to authenticated;
 grant select,insert,update on public.arcade_rooms to authenticated;
 grant select,insert,update on public.arcade_room_players to authenticated;
+
+-- Sinalização WebRTC privada: somente membros ativos da sala podem publicar/receber.
+-- Execute este bloco após o SQL inicial do Arcade.
+alter table realtime.messages enable row level security;
+drop policy if exists "arcade members receive signaling" on realtime.messages;
+create policy "arcade members receive signaling"
+on realtime.messages for select to authenticated
+using (
+  realtime.topic() like 'orbita-arcade-%'
+  and exists (
+    select 1 from public.arcade_room_players p
+    where p.room_id = substring(realtime.topic() from 15)::uuid
+      and p.user_id = auth.uid() and p.status = 'joined'
+  )
+);
+drop policy if exists "arcade members send signaling" on realtime.messages;
+create policy "arcade members send signaling"
+on realtime.messages for insert to authenticated
+with check (
+  realtime.topic() like 'orbita-arcade-%'
+  and exists (
+    select 1 from public.arcade_room_players p
+    where p.room_id = substring(realtime.topic() from 15)::uuid
+      and p.user_id = auth.uid() and p.status = 'joined'
+  )
+);
