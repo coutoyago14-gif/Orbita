@@ -67,7 +67,7 @@ jobs:
       - name: Sincronizar arquivos web com www
         run: |
           mkdir -p www
-          cp index.html styles.css app.js config.js manifest.webmanifest sw.js www/
+          cp index.html styles.css app.js arcade.js arcade.css config.js manifest.webmanifest sw.js www/
           mkdir -p www/assets
           cp -a assets/. www/assets/
 
