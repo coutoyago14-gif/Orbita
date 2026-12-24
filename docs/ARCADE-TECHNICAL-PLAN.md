@@ -37,3 +37,13 @@ Antes de codificar streaming, fazer um protótipo isolado para validar:
 - Entrada em sala deve continuar limitada por RPC transacional; não confiar em assento enviado pelo navegador.
 - Host desconectado encerra a sessão na primeira versão; migração de host fica para depois.
 - Não anunciar multiplayer de cinco jogadores até o teste real confirmar Super Multitap, WebRTC e Android WebView.
+
+## Protótipo de sinalização e transporte WebRTC (em desenvolvimento)
+- Módulo `arcade-rtc.js` cria canais privados Supabase Realtime por sala e valida o acesso via políticas em `realtime.messages`.
+- O anfitrião cria uma conexão WebRTC por convidado, publica tracks de mídia quando recebe um stream local e abre um canal de dados para comandos.
+- Convidados recebem a track de vídeo e enviam comandos pelo canal de dados; o app emite `orbita:arcade-input` no anfitrião para o futuro adaptador do emulador.
+- A interface já tem vídeo remoto, controles virtuais e atalhos de teclado.
+- O anfitrião tenta capturar `#game canvas`, `canvas#emulator-game` ou `.emulator canvas` a 30 FPS. Ainda não existe canvas de emulador conectado, portanto não haverá imagem do jogo nesta etapa.
+- O protótipo usa STUN público para descoberta inicial. Redes restritivas podem exigir TURN; sem TURN, algumas combinações de operadora/NAT não conectarão.
+- Áudio ainda não é encaminhado. Bluetooth/controle físico ainda não está mapeado para os comandos do jogo.
+- O usuário precisa executar novamente o bloco de políticas Realtime adicionado ao final de `supabase/arcade.sql` no SQL Editor antes do teste.
