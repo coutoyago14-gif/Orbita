@@ -1,10 +1,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let client = null, user = null, refreshTimer = null, activeRoom = null;
+  let client = null, user = null, refreshTimer = null, activeRoom = null, initialized = false;
   const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
   const supa = () => window.supabaseClient || window.orbitaSupabase || null;
   async function init() {
+    if(initialized){await loadRooms();return;}
     client = supa();
     if (!client && window.supabase?.createClient && window.ORBITA_CONFIG?.SUPABASE_URL && window.ORBITA_CONFIG?.SUPABASE_ANON_KEY) {
       client = window.supabase.createClient(window.ORBITA_CONFIG.SUPABASE_URL, window.ORBITA_CONFIG.SUPABASE_ANON_KEY);
@@ -13,6 +14,7 @@
     const {data,error}=await client.auth.getUser();
     if(error || !data.user){say("Entre na sua conta ÓRBITA para usar o Arcade.");return;}
     user=data.user;
+    initialized=true;
     $("arcadeCreateForm")?.addEventListener("submit", createRoom);
     $("arcadeRefresh")?.addEventListener("click", loadRooms);
     $("arcadeRoomCodeForm")?.addEventListener("submit", joinByCode);
