@@ -17,9 +17,10 @@ create table if not exists public.arcade_room_players (
   seat int not null check (seat between 1 and 5),
   status text not null default 'joined' check (status in ('joined','left')),
   joined_at timestamptz not null default now(),
-  primary key(room_id,user_id),
-  unique(room_id,seat)
+  primary key(room_id,user_id)
 );
+alter table public.arcade_room_players drop constraint if exists arcade_room_players_room_id_seat_key;
+create unique index if not exists arcade_room_players_active_seat_idx on public.arcade_room_players(room_id,seat) where status='joined';
 create index if not exists arcade_rooms_open_idx on public.arcade_rooms(status,created_at desc);
 alter table public.arcade_rooms enable row level security;
 alter table public.arcade_room_players enable row level security;
