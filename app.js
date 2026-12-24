@@ -1243,6 +1243,7 @@ async function editPost(id, oldContent){
     $("authSubmit").disabled=true;
   } else {
     supabase=window.supabase.createClient(projectUrl,publicKey);
+    window.orbitaSupabase = supabase;
 
     window.addEventListener("orbita-fcm-token", async (event) => {
       const token = String(event.detail?.token || "").trim();
