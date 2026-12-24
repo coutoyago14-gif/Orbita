@@ -5,7 +5,7 @@ const SHELL = [
   "./index.html",
   "./styles.css?v=10",
   "./app.js",
-  "./arcade.js",
+  "./arcade.js",\n  "./arcade-rtc.js",
   "./arcade.css",
   "./push.js",
   "./config.js",
