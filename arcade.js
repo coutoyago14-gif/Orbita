@@ -125,7 +125,13 @@
     $("arcadeClose").classList.toggle("hidden",room.host_id!==user.id);
     $("arcadeLeave").classList.remove("hidden");
     $("arcadeHostSetup")?.classList.toggle("hidden",room.host_id!==user.id);
-    $("arcadeGuestControls")?.classList.toggle("hidden",room.host_id===user.id);
+    const guestControls=$("arcadeGuestControls");
+    if(guestControls){
+      const isGuest=room.host_id!==user.id;
+      guestControls.classList.toggle("hidden",!isGuest);
+      guestControls.style.setProperty("display",isGuest?"grid":"none","important");
+      guestControls.setAttribute("aria-hidden",String(!isGuest));
+    }
     await loadPlayers();
     if(room.host_id!==user.id && !rtcStarted){try{await window.OrbitaArcadeRTC.start({supabase:client,roomData:room,currentUser:user});rtcStarted=true;}catch(e){say("Conexão multiplayer: "+e.message);}}
   }
