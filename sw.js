@@ -1,4 +1,4 @@
-const CACHE = "orbita-v11-arcade-webrtc-icefix";
+const CACHE = "orbita-v12-arcade-video-diagnostics";
 
 const SHELL = [
   "./",
