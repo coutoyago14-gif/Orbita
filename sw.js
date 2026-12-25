@@ -8,7 +8,7 @@ const SHELL = [
   "./arcade.js",
   "./arcade-rtc.js",
   "./arcade-emulator.js",
-  "./arcade.css?v=2",
+  "./arcade.css?v=3",
   "./push.js",
   "./config.js",
   "./manifest.webmanifest",
