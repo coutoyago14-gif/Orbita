@@ -1,4 +1,4 @@
-const CACHE = "orbita-v8-arcade";
+const CACHE = "orbita-v9-arcade-emulator";
 
 const SHELL = [
   "./",
@@ -6,7 +6,8 @@ const SHELL = [
   "./styles.css?v=10",
   "./app.js",
   "./arcade.js",
-  "./arcade-rtc.js",\n  "./arcade-emulator.js",
+  "./arcade-rtc.js",
+  "./arcade-emulator.js",
   "./arcade.css",
   "./push.js",
   "./config.js",
