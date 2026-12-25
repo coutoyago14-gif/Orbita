@@ -153,9 +153,35 @@
   }
   async function closeRoom(){
     if(!activeRoom||activeRoom.host_id!==user.id)return;
-    const {error}=await client.from("arcade_rooms").update({status:"closed"}).eq("id",activeRoom.id).eq("host_id",user.id);
-    if(error){say("Não foi possível fechar a sala.");return;}
-    await leaveRoom();say("Sala encerrada.");
+    const button=$("arcadeClose");
+    if(button?.disabled)return;
+    if(button)button.disabled=true;
+    const roomId=activeRoom.id;
+    try{
+      say("Encerrando sala…");
+      const {data:room,error:readError}=await client.from("arcade_rooms").select("id,status,host_id").eq("id",roomId).eq("host_id",user.id).maybeSingle();
+      if(readError)throw readError;
+      if(!room)throw new Error("A sala não foi encontrada ou sua conta não tem permissão para encerrá-la.");
+      if(room.status!=="closed"){
+        const {error}=await client.from("arcade_rooms").update({status:"closed"}).eq("id",roomId).eq("host_id",user.id);
+        if(error)throw error;
+      }
+      await client.from("arcade_room_players").update({status:"left"}).eq("room_id",roomId).eq("user_id",user.id);
+      window.OrbitaArcadeRTC?.stop();
+      rtcStarted=false;
+      window.OrbitaArcadeEmulator?.stop();
+      activeRoom=null;
+      $("arcadeActiveRoom")?.classList.add("hidden");
+      $("arcadeLeave")?.classList.add("hidden");
+      $("arcadeClose")?.classList.add("hidden");
+      $("arcadeStart")?.classList.add("hidden");
+      say("Sala encerrada com sucesso.");
+      await loadRooms();
+    }catch(error){
+      say("Não foi possível encerrar a sala: "+(error?.message||"erro desconhecido"));
+    }finally{
+      if(button)button.disabled=false;
+    }
   }
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)loadPlayers();});
   window.addEventListener("orbita:arcade-open",init);
