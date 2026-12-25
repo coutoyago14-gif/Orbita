@@ -1,10 +1,14 @@
-const CACHE = "orbita-v7-identidade";
+const CACHE = "orbita-v17-arcade-inline-diagnostic";
 
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=10",
   "./app.js",
+  "./arcade.js",
+  "./arcade-rtc.js",
+  "./arcade-emulator.js",
+  "./arcade.css?v=3",
   "./push.js",
   "./config.js",
   "./manifest.webmanifest",

@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/orbita-192.png">
 <link rel="apple-touch-icon" href="assets/icons/orbita-180.png">
   <link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="arcade.css?v=3">
   <title>ÓRBITA — Conecte ideias</title>
 </head>
 <body>
@@ -67,6 +68,7 @@
             <button class="nav-item" data-panel="social">♧ <span>Solicitações</span></button>
             <button class="nav-item" data-panel="messages">✉ <span>Mensagens</span><b id="messageBadge" class="nav-badge hidden">0</b></button>
     <button class="nav-item" data-panel="geek">✦ <span>Geek</span></button>
+            <button class="nav-item" data-panel="arcade">🎮 <span>Arcade</span></button>
     <button class="nav-item" data-panel="search">⌕ <span>Pesquisar</span></button>
           </nav>
           <div class="side-note"><span>✦</span><strong>Ideias em movimento.</strong><p>A ÓRBITA está começando. Convide pessoas para construir essa comunidade.</p></div>
@@ -159,7 +161,14 @@
               <div id="geekFeed" class="feed"><div class="empty">Carregando a comunidade Geek…</div></div>
             </div>
 
-            <div id="notificationsPanel" class="hidden">
+          </div>
+          <div id="arcadePanel" class="hidden">
+            <div class="arcade-hero"><div class="eyebrow">JOGUE JUNTO, EM QUALQUER ÓRBITA</div><h2>ÓRBITA ARCADE</h2><p>Salas para jogar Super Bomberman 4 com até cinco participantes. Crie uma sala ou entre usando um código.</p><p class="arcade-note">Esta primeira versão prepara as salas e os assentos. O anfitrião carrega sua própria ROM no aparelho. A transmissão multiplayer ainda está em fase de teste.</p></div>
+            <div class="arcade-grid"><section class="arcade-card"><h3>Criar sala</h3><form id="arcadeCreateForm"><label>Nome da sala<input id="arcadeRoomTitle" maxlength="48" value="Super Bomberman 4"></label><label class="arcade-inline"><input id="arcadePrivate" type="checkbox" disabled> Sala privada (em preparação)</label><button class="primary" type="submit">Criar sala</button></form></section><section class="arcade-card"><h3>Entrar com código</h3><form id="arcadeRoomCodeForm" class="arcade-inline"><input id="arcadeJoinCode" maxlength="6" placeholder="CÓDIGO" required><button class="primary" type="submit">Entrar</button></form><p class="arcade-note">Na primeira versão, a entrada por código atende salas públicas.</p></section></div>
+            <section id="arcadeActiveRoom" class="arcade-card arcade-active hidden"><div class="page-heading"><div><div class="eyebrow">SUA SALA</div><h3 id="arcadeActiveTitle">Sala</h3><div id="arcadeActiveCode" class="arcade-code"></div></div><button id="arcadeLeave" class="ghost hidden">Sair</button></div><div id="arcadePlayers"></div><div id="arcadeHostSetup" class="arcade-host-setup hidden"><label>Arquivo da ROM (fica somente neste aparelho)<input id="arcadeRomFile" type="file" accept=".sfc,.smc"></label><p id="arcadeEmulatorStatus" class="arcade-note">Selecione a ROM que você tem direito de usar para iniciar o jogo.</p></div><div id="arcadeGameStage" class="arcade-game-stage"><button type="button" class="arcade-fullscreen-btn" data-arcade-fullscreen="game">⛶ Tela cheia</button><div id="arcadeEmulatorFrame" class="arcade-emulator-frame"></div><video id="arcadeRemoteVideo" autoplay playsinline muted></video><p id="arcadeRtcStatus">Aguardando conexão multiplayer…</p></div><div id="arcadeGuestControls" class="arcade-controls hidden"><button data-arcade-key="up">▲</button><div><button data-arcade-key="left">◀</button><button data-arcade-key="down">▼</button><button data-arcade-key="right">▶</button></div><div><button data-arcade-key="b">B</button><button data-arcade-key="a">A</button><button data-arcade-key="x">X</button><button data-arcade-key="y">Y</button></div></div><button id="arcadeStart" class="primary hidden">Iniciar partida</button> <button id="arcadeClose" class="ghost hidden" type="button" onclick="document.getElementById(\'arcadeStatus\').textContent=\'Clique no botão recebido; encerrando sala…\'; if(window.orbitaCloseArcadeRoom) window.orbitaCloseArcadeRoom(); else document.getElementById(\'arcadeStatus\').textContent=\'O script do Arcade não carregou nesta página.\';">Encerrar sala</button></section>
+            <section class="arcade-card"><div class="feed-tools"><h3>Salas abertas</h3><button id="arcadeRefresh" class="ghost" type="button">↻ Atualizar</button></div><div id="arcadeRooms"><div class="empty">Carregando salas…</div></div></section><p id="arcadeStatus" class="arcade-status" role="status"></p>
+          </div>
+          <div id="notificationsPanel" class="hidden">
             <div class="page-heading"><div><div class="eyebrow">ATIVIDADE</div><h2>Notificações</h2></div><button id="markNotificationsRead" class="ghost">Marcar como lidas</button></div>
             <div id="notificationsList" class="feed"><div class="empty">Carregando notificações…</div></div>
           </div>
@@ -219,6 +228,9 @@
   <script src="config.js"></script>
   <script src="push.js"></script>
   <script src="app.js"></script>
+  <script src="arcade-rtc.js"></script>
+  <script src="arcade-emulator.js"></script>
+  <script src="arcade.js"></script>
   <script>
     if ("serviceWorker" in navigator &&
         (location.protocol === "https:" || location.hostname === "localhost")) {
