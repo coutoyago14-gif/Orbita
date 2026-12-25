@@ -19,7 +19,9 @@
     $("arcadeRefresh")?.addEventListener("click", loadRooms);
     $("arcadeRoomCodeForm")?.addEventListener("submit", joinByCode);
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
-    $("arcadeStart")?.addEventListener("click", startRoom);\n    $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
+    $("arcadeStart")?.addEventListener("click", startRoom);
+    $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
+    $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
     $("arcadeClose")?.addEventListener("click", closeRoom);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
       const key=btn.dataset.arcadeKey;
@@ -85,7 +87,9 @@
     $("arcadeStart").classList.toggle("hidden",room.host_id!==user.id);
     $("arcadeClose").classList.toggle("hidden",room.host_id!==user.id);
     $("arcadeLeave").classList.remove("hidden");
+    $("arcadeHostSetup")?.classList.toggle("hidden",room.host_id!==user.id);
     await loadPlayers();
+    if(room.host_id!==user.id && !rtcStarted){try{await window.OrbitaArcadeRTC.start({supabase:client,roomData:room,currentUser:user});rtcStarted=true;}catch(e){say("Conexão multiplayer: "+e.message);}}
   }
   async function loadPlayers(){
     if(!activeRoom)return;
@@ -103,9 +107,17 @@
   }
   async function startRoom(){
     if(!activeRoom||activeRoom.host_id!==user.id)return;
-    const {error}=await client.from("arcade_rooms").update({status:"playing"}).eq("id",activeRoom.id).eq("host_id",user.id);
-    if(error){say("Não foi possível iniciar a sala.");return;}
-    activeRoom.status="playing";say("Sala iniciada. A transmissão/emulação será habilitada na próxima etapa técnica.");
+    const file=$("arcadeRomFile")?.files?.[0];
+    if(!file){say("Escolha sua ROM .sfc ou .smc antes de iniciar.");return;}
+    $("arcadeStart").disabled=true;
+    try{
+      const stream=await window.OrbitaArcadeEmulator.start(file);
+      await window.OrbitaArcadeRTC.start({supabase:client,roomData:activeRoom,currentUser:user,stream});rtcStarted=true;
+      const {error}=await client.from("arcade_rooms").update({status:"playing"}).eq("id",activeRoom.id).eq("host_id",user.id);
+      if(error)throw error;
+      activeRoom.status="playing";say("Partida iniciada no anfitrião. Vídeo remoto em teste; áudio e controles de cinco jogadores ainda precisam de validação.");
+    }catch(error){say("Não foi possível iniciar: "+error.message);window.OrbitaArcadeRTC?.stop();rtcStarted=false;}
+    finally{$("arcadeStart").disabled=false;}
   }
   async function closeRoom(){
     if(!activeRoom||activeRoom.host_id!==user.id)return;
