@@ -37,7 +37,11 @@
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
     $("arcadeStart")?.addEventListener("click", startRoom);
     $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
-    $("arcadeClose")?.addEventListener("click", closeRoom);
+    const closeButton=$("arcadeClose");
+    if(closeButton){
+      closeButton.type="button";
+      closeButton.onclick=(event)=>{event.preventDefault();event.stopPropagation();closeRoom();};
+    }
     document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>button.addEventListener("click",()=>toggleFullscreen("game")));
     document.addEventListener("fullscreenchange",updateFullscreenButtons);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
