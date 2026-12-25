@@ -6,7 +6,11 @@ on:
     branches:
       - main
     paths:
-      - 'app.js'\n      - 'arcade.js'\n      - 'arcade-rtc.js'\n      - 'arcade.css'
+      - 'app.js'
+      - 'arcade.js'
+      - 'arcade-rtc.js'
+      - 'arcade-emulator.js'
+      - 'arcade.css'
       - 'push.js'
       - 'assets/**'
       - 'index.html'
