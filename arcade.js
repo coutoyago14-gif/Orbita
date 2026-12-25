@@ -5,7 +5,7 @@
   const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
   const supa = () => window.supabaseClient || window.orbitaSupabase || null;
   async function toggleFullscreen(kind) {
-    const target = $(kind==="host" ? "arcadeEmulatorStage" : "arcadeRemoteVideo")?.closest(kind==="host" ? ".arcade-game-stage" : ".arcade-stream-wrap");
+    const target = $("arcadeGameStage");
     if(!target) { say("A tela do jogo ainda não está pronta."); return; }
     try {
       if(document.fullscreenElement===target) await document.exitFullscreen();
@@ -16,7 +16,7 @@
   }
   function updateFullscreenButtons() {
     document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>{
-      const target=button.dataset.arcadeFullscreen==="host" ? $("arcadeEmulatorStage") : $("arcadeRemoteVideo")?.closest(".arcade-stream-wrap");
+      const target=$("arcadeGameStage");
       button.textContent=document.fullscreenElement===target ? "⤢ Sair da tela cheia" : "⛶ Tela cheia";
     });
   }
@@ -38,7 +38,7 @@
     $("arcadeStart")?.addEventListener("click", startRoom);
     $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
     $("arcadeClose")?.addEventListener("click", closeRoom);
-    document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>button.addEventListener("click",()=>toggleFullscreen(button.dataset.arcadeFullscreen)));
+    document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>button.addEventListener("click",()=>toggleFullscreen("game")));
     document.addEventListener("fullscreenchange",updateFullscreenButtons);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
       const key=btn.dataset.arcadeKey;
@@ -110,6 +110,9 @@
   }
   async function showRoom(room){
     activeRoom=room;
+    $("arcadeGameStage")?.setAttribute("data-role",room.host_id===user.id?"host":"guest");
+    $("arcadeRemoteVideo")?.pause();
+    if($("arcadeRemoteVideo")) $("arcadeRemoteVideo").srcObject=null;
     $("arcadeActiveRoom").classList.remove("hidden");
     $("arcadeActiveTitle").textContent=room.title;
     $("arcadeActiveCode").textContent=room.code;
@@ -144,7 +147,7 @@
       await window.OrbitaArcadeRTC.start({supabase:client,roomData:activeRoom,currentUser:user,stream});rtcStarted=true;
       const {error}=await client.from("arcade_rooms").update({status:"playing"}).eq("id",activeRoom.id).eq("host_id",user.id);
       if(error)throw error;
-      activeRoom.status="playing";say("Partida iniciada no anfitrião. Vídeo remoto em teste; áudio e controles de cinco jogadores ainda precisam de validação.");
+      activeRoom.status="playing";$("arcadeGameStage")?.setAttribute("data-role","host");say("Partida iniciada no anfitrião. Aguardando jogadores…");
     }catch(error){say("Não foi possível iniciar: "+error.message);window.OrbitaArcadeRTC?.stop();rtcStarted=false;}
     finally{$("arcadeStart").disabled=false;}
   }
