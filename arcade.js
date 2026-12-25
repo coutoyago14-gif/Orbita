@@ -196,6 +196,7 @@
     event.stopPropagation();
     closeRoom();
   },true);
+  window.orbitaCloseArcadeRoom=closeRoom;
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)loadPlayers();});
   window.addEventListener("orbita:arcade-open",init);
   document.addEventListener("DOMContentLoaded",()=>{if(!$("arcadePanel")?.classList.contains("hidden"))init();});
