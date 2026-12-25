@@ -1,4 +1,4 @@
-const CACHE = "orbita-v16-arcade-close-delegated";
+const CACHE = "orbita-v17-arcade-inline-diagnostic";
 
 const SHELL = [
   "./",
