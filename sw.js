@@ -1,4 +1,4 @@
-const CACHE = "orbita-v10-arcade-fullscreen";
+const CACHE = "orbita-v11-arcade-webrtc-icefix";
 
 const SHELL = [
   "./",
