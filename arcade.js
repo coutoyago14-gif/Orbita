@@ -33,6 +33,7 @@
     initialized=true;
     $("arcadeCreateForm")?.addEventListener("submit", createRoom);
     $("arcadeRefresh")?.addEventListener("click", loadRooms);
+    $("arcadeCloseMine")?.addEventListener("click", closeMyRooms);
     $("arcadeRoomCodeForm")?.addEventListener("submit", joinByCode);
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
     $("arcadeStart")?.addEventListener("click", startRoom);
@@ -74,7 +75,10 @@
     const box=$("arcadeRooms");
     box.innerHTML='<div class="empty">Carregando salas…</div>';
     const {data,error}=await client.from("arcade_rooms").select("id,code,title,host_id,status,max_players,created_at,arcade_room_players(user_id,seat,status)").in("status",["waiting","playing"]).order("created_at",{ascending:false}).limit(40);
-    if(error){box.innerHTML='<div class="empty">O banco do Arcade ainda não está configurado. Execute arcade.sql no SQL Editor do Supabase.</div>';say("Configuração do banco pendente.");return;}
+    if(error){box.innerHTML='<div class="empty">O banco do Arcade ainda não está configurado. Execute arcade.sql no SQL Editor do Supabase.</div>';say("Configuração do banco pendente.");$("arcadeCloseMine")?.classList.add("hidden");return;}
+    const mine=(data||[]).filter(r=>r.host_id===user.id);
+    const closeMine=$("arcadeCloseMine");
+    if(closeMine){closeMine.textContent="Encerrar minhas salas ("+mine.length+")";closeMine.classList.toggle("hidden",mine.length===0);}
     if(!data?.length){box.innerHTML='<div class="empty">Nenhuma sala aberta. Crie a primeira partida!</div>';return;}
     box.innerHTML=data.map(r=>{
       const players=(r.arcade_room_players||[]).filter(p=>p.status==="joined").length;
@@ -151,6 +155,29 @@
       activeRoom.status="playing";$("arcadeGameStage")?.setAttribute("data-role","host");say("Partida iniciada no anfitrião. Aguardando jogadores…");
     }catch(error){say("Não foi possível iniciar: "+error.message);window.OrbitaArcadeRTC?.stop();rtcStarted=false;}
     finally{$("arcadeStart").disabled=false;}
+  }
+  async function closeMyRooms(){
+    if(!client||!user)return;
+    const button=$("arcadeCloseMine");
+    const ownOpen=await client.from("arcade_rooms").select("id").eq("host_id",user.id).in("status",["waiting","playing"]);
+    if(ownOpen.error){say("Não foi possível consultar suas salas: "+ownOpen.error.message);return;}
+    const count=ownOpen.data?.length||0;
+    if(!count){say("Você não tem salas abertas para encerrar.");await loadRooms();return;}
+    if(!window.confirm("Encerrar as "+count+" salas criadas pela sua conta? Essa ação não pode ser desfeita."))return;
+    if(button)button.disabled=true;
+    try{
+      say("Encerrando suas "+count+" salas…");
+      const {data,error}=await client.rpc("orbita_arcade_close_my_rooms");
+      if(error)throw error;
+      if(activeRoom&&activeRoom.host_id===user.id){
+        window.OrbitaArcadeRTC?.stop();rtcStarted=false;window.OrbitaArcadeEmulator?.stop();
+        activeRoom=null;$("arcadeActiveRoom")?.classList.add("hidden");$("arcadeLeave")?.classList.add("hidden");$("arcadeClose")?.classList.add("hidden");$("arcadeStart")?.classList.add("hidden");
+      }
+      say((Number(data)||0)+" salas encerradas com sucesso.");
+      await loadRooms();
+    }catch(error){
+      say("Não foi possível encerrar suas salas: "+(error?.message||"Execute a atualização arcade-close-my-rooms.sql no Supabase."));
+    }finally{if(button)button.disabled=false;}
   }
   async function closeRoom(){
     if(!initialized||!client||!user){say("O Arcade ainda não terminou de carregar. Feche e abra a área Arcade novamente.");return;}
