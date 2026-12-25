@@ -29,9 +29,22 @@
     say("Carregando o núcleo SNES e a ROM…");
     const started=await waitForCanvas(60000);
     if(!started) throw new Error("O emulador não criou a tela do jogo. Confira se a ROM é válida.");
-    const canvas=frame.contentDocument.querySelector("canvas");
-    try { stream=canvas.captureStream(30); } catch(e) { stream=null; console.warn("[Arcade] Captura de vídeo indisponível",e); }
-    say("Emulador iniciado. Multitap de cinco controles habilitado; teste os assentos no jogo.");
+    const canvases=[...frame.contentDocument.querySelectorAll("canvas")];
+    const canvas=canvases.sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0];
+    if(!canvas) throw new Error("Não encontrei o canvas principal do jogo para transmitir.");
+    if(typeof canvas.captureStream!=="function") throw new Error("Este navegador não oferece captura de vídeo do canvas. Atualize o Chrome.");
+    try {
+      stream=canvas.captureStream(30);
+      const videoTracks=stream.getVideoTracks();
+      if(!videoTracks.length || videoTracks[0].readyState!=="live") throw new Error("A captura foi criada, mas não há faixa de vídeo ativa.");
+      videoTracks[0].addEventListener("ended",()=>say("A captura de vídeo foi interrompida."));
+      console.info("[Arcade] Captura pronta:",{canvas:canvas.id,width:canvas.width,height:canvas.height,tracks:videoTracks.length});
+    } catch(e) {
+      stream=null;
+      console.error("[Arcade] Falha ao capturar canvas:",e);
+      throw new Error("O jogo abriu, mas o navegador bloqueou a captura da imagem: "+(e.name||"erro")+" — "+(e.message||"sem detalhes"));
+    }
+    say("Jogo iniciado e vídeo pronto para transmissão.");
     window.dispatchEvent(new CustomEvent("orbita:emulator-ready",{detail:{fileName:file.name,stream}}));
     return stream;
   }
