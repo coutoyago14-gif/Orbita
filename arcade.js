@@ -4,6 +4,22 @@
   const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
   const supa = () => window.supabaseClient || window.orbitaSupabase || null;
+  async function toggleFullscreen(kind) {
+    const target = $(kind==="host" ? "arcadeEmulatorStage" : "arcadeRemoteVideo")?.closest(kind==="host" ? ".arcade-game-stage" : ".arcade-stream-wrap");
+    if(!target) { say("A tela do jogo ainda não está pronta."); return; }
+    try {
+      if(document.fullscreenElement===target) await document.exitFullscreen();
+      else if(target.requestFullscreen) await target.requestFullscreen();
+      else if(target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+      else { say("Tela cheia não é compatível com este navegador. Abra pelo Chrome atualizado."); return; }
+    } catch(error) { say("Não foi possível ativar a tela cheia: "+error.message); }
+  }
+  function updateFullscreenButtons() {
+    document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>{
+      const target=button.dataset.arcadeFullscreen==="host" ? $("arcadeEmulatorStage") : $("arcadeRemoteVideo")?.closest(".arcade-stream-wrap");
+      button.textContent=document.fullscreenElement===target ? "⤢ Sair da tela cheia" : "⛶ Tela cheia";
+    });
+  }
   async function init() {
     if(initialized){await loadRooms();return;}
     client = supa();
@@ -21,8 +37,9 @@
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
     $("arcadeStart")?.addEventListener("click", startRoom);
     $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
-    $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
     $("arcadeClose")?.addEventListener("click", closeRoom);
+    document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>button.addEventListener("click",()=>toggleFullscreen(button.dataset.arcadeFullscreen)));
+    document.addEventListener("fullscreenchange",updateFullscreenButtons);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
       const key=btn.dataset.arcadeKey;
       btn.addEventListener("pointerdown",e=>{e.preventDefault();window.OrbitaArcadeRTC?.sendInput(key,true);});
