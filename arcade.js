@@ -19,7 +19,7 @@
     $("arcadeRefresh")?.addEventListener("click", loadRooms);
     $("arcadeRoomCodeForm")?.addEventListener("submit", joinByCode);
     $("arcadeLeave")?.addEventListener("click", leaveRoom);
-    $("arcadeStart")?.addEventListener("click", startRoom);
+    $("arcadeStart")?.addEventListener("click", startRoom);\n    $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
     $("arcadeClose")?.addEventListener("click", closeRoom);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
       const key=btn.dataset.arcadeKey;
@@ -31,7 +31,7 @@
     window.addEventListener("orbita:arcade-remote-track",e=>{const v=$("arcadeRemoteVideo");if(v&&e.detail.stream){v.srcObject=e.detail.stream;v.play().catch(()=>{});}});
     window.addEventListener("orbita:arcade-rtc-state",e=>{const el=$("arcadeRtcStatus");if(el)el.textContent=e.detail.state==="connected"?(e.detail.role==="host"?"Sinalização conectada. Aguardando jogadores…":"Conectado ao anfitrião. Aguardando vídeo…"):"Multiplayer desconectado.";});
     window.addEventListener("orbita:arcade-peer-state",e=>{const el=$("arcadeRtcStatus");if(el)el.textContent="Conexão com jogador: "+e.detail.state;});
-    window.addEventListener("orbita:arcade-input",e=>{window.dispatchEvent(new CustomEvent("orbita:game-input",{detail:e.detail}));});
+    window.addEventListener("orbita:arcade-input",e=>{window.OrbitaArcadeEmulator?.injectInput(e.detail.button||e.detail.key,!!e.detail.pressed);window.dispatchEvent(new CustomEvent("orbita:game-input",{detail:e.detail}));});
     window.addEventListener("orbita:arcade-error",e=>say("Multiplayer: "+e.detail.message));
     await loadRooms();
     if(refreshTimer) clearInterval(refreshTimer);
@@ -99,7 +99,7 @@
   async function leaveRoom(){
     if(!activeRoom)return;
     await client.from("arcade_room_players").update({status:"left"}).eq("room_id",activeRoom.id).eq("user_id",user.id);
-    activeRoom=null;$("arcadeActiveRoom").classList.add("hidden");$("arcadeLeave").classList.add("hidden");say("Você saiu da sala.");loadRooms();
+    window.OrbitaArcadeRTC?.stop();rtcStarted=false;window.OrbitaArcadeEmulator?.stop();activeRoom=null;$("arcadeActiveRoom").classList.add("hidden");$("arcadeLeave").classList.add("hidden");say("Você saiu da sala.");loadRooms();
   }
   async function startRoom(){
     if(!activeRoom||activeRoom.host_id!==user.id)return;
