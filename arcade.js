@@ -38,10 +38,7 @@
     $("arcadeStart")?.addEventListener("click", startRoom);
     $("arcadeRomFile")?.addEventListener("change",()=>{const f=$("arcadeRomFile").files?.[0];if(f)say("ROM selecionada: "+f.name+". Toque em Iniciar partida.");});
     const closeButton=$("arcadeClose");
-    if(closeButton){
-      closeButton.type="button";
-      closeButton.onclick=(event)=>{event.preventDefault();event.stopPropagation();closeRoom();};
-    }
+    if(closeButton)closeButton.type="button";
     document.querySelectorAll("[data-arcade-fullscreen]").forEach(button=>button.addEventListener("click",()=>toggleFullscreen("game")));
     document.addEventListener("fullscreenchange",updateFullscreenButtons);
     document.querySelectorAll("[data-arcade-key]").forEach(btn=>{
@@ -156,7 +153,9 @@
     finally{$("arcadeStart").disabled=false;}
   }
   async function closeRoom(){
-    if(!activeRoom||activeRoom.host_id!==user.id)return;
+    if(!initialized||!client||!user){say("O Arcade ainda não terminou de carregar. Feche e abra a área Arcade novamente.");return;}
+    if(!activeRoom){say("Nenhuma sala ativa foi reconhecida nesta tela. Atualize a área Arcade e entre na sala novamente.");return;}
+    if(activeRoom.host_id!==user.id){say("Somente o anfitrião pode encerrar esta sala.");return;}
     const button=$("arcadeClose");
     if(button?.disabled)return;
     if(button)button.disabled=true;
@@ -187,6 +186,16 @@
       if(button)button.disabled=false;
     }
   }
+  // Captura o clique globalmente: o painel Arcade pode ser exibido/ocultado
+  // pela navegação principal, então não dependemos do botão existir durante init().
+  document.addEventListener("click",event=>{
+    const target=event.target;
+    const button=target?.closest?.("#arcadeClose");
+    if(!button)return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeRoom();
+  },true);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)loadPlayers();});
   window.addEventListener("orbita:arcade-open",init);
   document.addEventListener("DOMContentLoaded",()=>{if(!$("arcadePanel")?.classList.contains("hidden"))init();});
