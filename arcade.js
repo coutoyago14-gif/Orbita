@@ -4,6 +4,14 @@
   const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say = (message) => { const el=$("arcadeStatus"); if(el) el.textContent=message; };
   const supa = () => window.supabaseClient || window.orbitaSupabase || null;
+  function requestGameFullscreen(){
+    const target=$("arcadeGameStage");
+    if(!target || document.fullscreenElement===target)return Promise.resolve();
+    const request=target.requestFullscreen||target.webkitRequestFullscreen;
+    if(!request)return Promise.resolve();
+    try{return Promise.resolve(request.call(target)).then(updateFullscreenButtons).catch(error=>{console.info("[Arcade] Tela cheia automática indisponível:",error.name);});}
+    catch(error){console.info("[Arcade] Tela cheia automática indisponível:",error.name);return Promise.resolve();}
+  }
   async function toggleFullscreen(kind) {
     const target = $("arcadeGameStage");
     if(!target) { say("A tela do jogo ainda não está pronta."); return; }
@@ -100,6 +108,7 @@
     $("arcadeCreateForm").reset(); await showRoom(data); await loadRooms();
   }
   async function joinRoom(id){
+    requestGameFullscreen();
     const {data,error}=await client.rpc("orbita_arcade_join_room",{p_room_id:id});
     if(error){say(error.message.includes("full")?"Sala lotada.":"Não foi possível entrar nessa sala.");return;}
     const {data:room}=await client.from("arcade_rooms").select("id,code,title,host_id,status,max_players").eq("id",id).single();
@@ -108,6 +117,7 @@
   }
   async function joinByCode(e){
     e.preventDefault();
+    requestGameFullscreen();
     const code=$("arcadeJoinCode").value.trim().toUpperCase();
     const {data,error}=await client.from("arcade_rooms").select("id").eq("code",code).eq("is_private",false).eq("status","waiting").maybeSingle();
     if(error||!data){say("Sala não encontrada ou privada. Convites privados serão adicionados na próxima etapa.");return;}
@@ -125,12 +135,11 @@
     $("arcadeClose").classList.toggle("hidden",room.host_id!==user.id);
     $("arcadeLeave").classList.remove("hidden");
     $("arcadeHostSetup")?.classList.toggle("hidden",room.host_id!==user.id);
-    const guestControls=$("arcadeGuestControls");
-    if(guestControls){
-      const isGuest=room.host_id!==user.id;
-      guestControls.classList.toggle("hidden",!isGuest);
-      guestControls.style.setProperty("display",isGuest?"grid":"none","important");
-      guestControls.setAttribute("aria-hidden",String(!isGuest));
+    const sharedControls=$("arcadeGuestControls");
+    if(sharedControls){
+      sharedControls.classList.remove("hidden");
+      sharedControls.style.setProperty("display","grid","important");
+      sharedControls.setAttribute("aria-hidden","false");
     }
     await loadPlayers();
     if(room.host_id!==user.id && !rtcStarted){try{await window.OrbitaArcadeRTC.start({supabase:client,roomData:room,currentUser:user});rtcStarted=true;}catch(e){say("Conexão multiplayer: "+e.message);}}
@@ -151,6 +160,7 @@
   }
   async function startRoom(){
     if(!activeRoom||activeRoom.host_id!==user.id)return;
+    requestGameFullscreen();
     const file=$("arcadeRomFile")?.files?.[0];
     if(!file){say("Escolha sua ROM .sfc ou .smc antes de iniciar.");return;}
     $("arcadeStart").disabled=true;
