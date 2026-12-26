@@ -17,9 +17,9 @@
     const srcdoc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}body{display:flex}#game{min-height:260px}</style></head><body><div id="game"></div><script>window.EJS_player="#game";window.EJS_core="snes";window.EJS_gameUrl="'+escAttr(romUrl)+'";window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";window.EJS_multitap=true;
     window.EJS_defaultControls={
       0:{0:{value:"z"},1:{value:"a"},3:{value:"enter"},4:{value:"up arrow"},5:{value:"down arrow"},6:{value:"left arrow"},7:{value:"right arrow"},8:{value:"x"},9:{value:"s"}},
-      1:{0:{value:"u"},1:{value:"h"},3:{value:"o"},4:{value:"i"},5:{value:"k"},6:{value:"j"},7:{value:"l"},8:{value:"o"},9:{value:"y"}},
-      2:{0:{value:"q"},1:{value:"f"},3:{value:"e"},4:{value:"w"},5:{value:"s"},6:{value:"a"},7:{value:"d"},8:{value:"e"},9:{value:"r"}},
-      3:{0:{value:"7"},1:{value:"3"},3:{value:"9"},4:{value:"8"},5:{value:"2"},6:{value:"4"},7:{value:"6"},8:{value:"9"},9:{value:"1"}}
+      1:{0:{value:"u"},1:{value:"h"},3:{value:"p"},4:{value:"i"},5:{value:"k"},6:{value:"j"},7:{value:"l"},8:{value:"o"},9:{value:"y"}},
+      2:{0:{value:"q"},1:{value:"f"},3:{value:"t"},4:{value:"w"},5:{value:"s"},6:{value:"a"},7:{value:"d"},8:{value:"e"},9:{value:"r"}},
+      3:{0:{value:"7"},1:{value:"3"},3:{value:"0"},4:{value:"8"},5:{value:"2"},6:{value:"4"},7:{value:"6"},8:{value:"9"},9:{value:"1"}}
     };
     window.EJS_mouse=false;window.EJS_language="pt-BR";window.EJS_startOnLoaded=true;window.EJS_gameName="Super Bomberman 4";window.EJS_volume=0.8;<\/script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\/script></body></html>';
     frame=document.createElement("iframe");
