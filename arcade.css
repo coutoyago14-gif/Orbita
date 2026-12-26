@@ -14,3 +14,17 @@
 #arcadeGameStage:fullscreen iframe{width:100%!important;height:100%!important;min-height:0!important}
 #arcadeGameStage:fullscreen #arcadeRemoteVideo{width:100%;height:100%;max-height:none;object-fit:contain}
 #arcadeGameStage:fullscreen .arcade-fullscreen-btn{top:env(safe-area-inset-top,12px);right:12px}
+
+/* Controles arcade compartilhados — visual inspirado em fightpads GGPO. */
+#arcadeGuestControls.arcade-controls{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:18px;margin:14px 0 4px;border:1px solid #8b5cf6aa;border-radius:20px;background:linear-gradient(145deg,#111827 0%,#090d18 100%);box-shadow:inset 0 1px 0 #ffffff12,0 12px 30px #0006}
+#arcadeGuestControls .arcade-dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,52px);gap:6px;max-width:210px;width:100%;justify-self:center}
+#arcadeGuestControls .arcade-dpad button{min-width:0;min-height:0;width:100%;height:100%;border:1px solid #a78bfa88;border-radius:13px;background:linear-gradient(160deg,#302044,#171126);color:#f5eaff;font-size:23px;box-shadow:inset 0 1px 0 #ffffff18,0 4px 0 #090611;touch-action:none;-webkit-user-select:none;user-select:none}
+#arcadeGuestControls .arcade-dpad [data-arcade-key="up"]{grid-column:2;grid-row:1}
+#arcadeGuestControls .arcade-dpad [data-arcade-key="left"]{grid-column:1;grid-row:2}
+#arcadeGuestControls .arcade-dpad [data-arcade-key="down"]{grid-column:2;grid-row:2}
+#arcadeGuestControls .arcade-dpad [data-arcade-key="right"]{grid-column:3;grid-row:2}
+#arcadeGuestControls .arcade-actions{display:grid;grid-template-columns:repeat(2,minmax(54px,1fr));gap:9px;max-width:190px;width:100%;justify-self:center;transform:rotate(-8deg)}
+#arcadeGuestControls .arcade-actions button{min-width:0;min-height:56px;border:1px solid #c084fc;border-radius:50%;background:radial-gradient(circle at 35% 25%,#59327c,#241333 72%);color:#fff;font-size:20px;font-weight:800;box-shadow:inset 0 2px 4px #ffffff20,0 5px 0 #10091a;touch-action:none;-webkit-user-select:none;user-select:none}
+#arcadeGuestControls button:active{filter:brightness(1.35);transform:translateY(3px);box-shadow:inset 0 2px 5px #0008}
+@media(max-width:520px){#arcadeGuestControls.arcade-controls{gap:8px;padding:12px}#arcadeGuestControls .arcade-dpad{grid-template-rows:repeat(3,46px);gap:5px}#arcadeGuestControls .arcade-actions{gap:7px}#arcadeGuestControls .arcade-actions button{min-height:50px}}
+@media(max-width:360px){#arcadeGuestControls.arcade-controls{grid-template-columns:1fr}#arcadeGuestControls .arcade-actions{transform:none}}
