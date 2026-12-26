@@ -1,7 +1,8 @@
 (() => {
   const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
   let client=null, channel=null, room=null, user=null, hostId=null, isHost=false;
-  const peers=new Map(), dataChannels=new Map(), pendingIce=new Map(), negotiating=new Set();
+  const peers=new Map(), dataChannels=new Map(), pendingIce=new Map(), negotiating=new Set(), playerSeats=new Map();
+  let localSeat=0;
   let localStream=null;
   const emit=(name,detail={})=>window.dispatchEvent(new CustomEvent(name,{detail}));
   const send=async(payload)=>{
@@ -49,7 +50,11 @@
     dc.onclose=()=>emit("orbita:arcade-data-close",{userId:id});
     dc.onmessage=e=>{
       let msg;try{msg=JSON.parse(e.data);}catch{return;}
-      if(isHost&&msg.type==="input")emit("orbita:arcade-input",{userId:id,...msg});
+      if(isHost&&msg.type==="input"){
+        const seat=playerSeats.get(id);
+        if(!seat||seat<2||seat>5)return;
+        emit("orbita:arcade-input",{userId:id,seat,button:msg.button,pressed:!!msg.pressed});
+      }
     };
   }
   async function handleSignal(payload){
@@ -84,6 +89,12 @@
     stop();
     client=supabase;room=roomData;user=currentUser;hostId=roomData.host_id;
     isHost=user.id===hostId;localStream=stream;
+    const {data:members,error:membersError}=await client.from("arcade_room_players").select("user_id,seat,status").eq("room_id",room.id).eq("status","joined");
+    if(membersError)throw new Error("Não foi possível identificar os assentos dos jogadores: "+membersError.message);
+    playerSeats.clear();
+    (members||[]).forEach(member=>playerSeats.set(member.user_id,Number(member.seat)));
+    localSeat=playerSeats.get(user.id)||0;
+    if(!localSeat)throw new Error("Seu assento ainda não foi reservado nesta sala.");
     if(!client||!room||!user)throw new Error("Dados da sala incompletos.");
     channel=client.channel("orbita-arcade-"+room.id,{config:{private:true,broadcast:{ack:true,self:false}}});
     channel.on("broadcast",{event:"signal"},({payload})=>handleSignal(payload).catch(e=>{
@@ -103,15 +114,18 @@
     return status;
   }
   function sendInput(button,pressed){
-    if(isHost){emit("orbita:arcade-input",{userId:user?.id,button,pressed});return;}
+    if(!user||!room)return false;
+    if(isHost){emit("orbita:arcade-input",{userId:user.id,seat:1,button,pressed:!!pressed});return true;}
     const dc=dataChannels.get(hostId);
-    if(dc?.readyState==="open")dc.send(JSON.stringify({type:"input",button,pressed}));
+    if(dc?.readyState!=="open")return false;
+    dc.send(JSON.stringify({type:"input",seat:localSeat,button,pressed:!!pressed}));
+    return true;
   }
   function stop(){
     for(const pc of peers.values())pc.close();
     peers.clear();dataChannels.clear();pendingIce.clear();negotiating.clear();
     if(channel&&client)client.removeChannel(channel);
-    channel=null;room=null;user=null;localStream=null;
+    channel=null;room=null;user=null;localStream=null;playerSeats.clear();localSeat=0;
     emit("orbita:arcade-rtc-state",{state:"disconnected"});
   }
   window.OrbitaArcadeRTC={start,stop,sendInput,get isHost(){return isHost;}};
