@@ -14,7 +14,14 @@
     const host=$("arcadeEmulatorFrame");
     if(!host) throw new Error("Área do emulador não encontrada.");
     say("Preparando o emulador SNES…");
-    const srcdoc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}body{display:flex}#game{min-height:260px}</style></head><body><div id="game"></div><script>window.EJS_player="#game";window.EJS_core="snes";window.EJS_gameUrl="'+escAttr(romUrl)+'";window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";window.EJS_multitap=true;window.EJS_mouse=false;window.EJS_language="pt-BR";window.EJS_startOnLoaded=true;window.EJS_gameName="Super Bomberman 4";window.EJS_volume=0.8;<\/script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\/script></body></html>';
+    const srcdoc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}body{display:flex}#game{min-height:260px}</style></head><body><div id="game"></div><script>window.EJS_player="#game";window.EJS_core="snes";window.EJS_gameUrl="'+escAttr(romUrl)+'";window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";window.EJS_multitap=true;
+    window.EJS_defaultControls={
+      0:{0:{value:"z"},1:{value:"a"},3:{value:"enter"},4:{value:"up arrow"},5:{value:"down arrow"},6:{value:"left arrow"},7:{value:"right arrow"},8:{value:"x"},9:{value:"s"}},
+      1:{0:{value:"u"},1:{value:"h"},3:{value:"o"},4:{value:"i"},5:{value:"k"},6:{value:"j"},7:{value:"l"},8:{value:"o"},9:{value:"y"}},
+      2:{0:{value:"q"},1:{value:"f"},3:{value:"e"},4:{value:"w"},5:{value:"s"},6:{value:"a"},7:{value:"d"},8:{value:"e"},9:{value:"r"}},
+      3:{0:{value:"7"},1:{value:"3"},3:{value:"9"},4:{value:"8"},5:{value:"2"},6:{value:"4"},7:{value:"6"},8:{value:"9"},9:{value:"1"}}
+    };
+    window.EJS_mouse=false;window.EJS_language="pt-BR";window.EJS_startOnLoaded=true;window.EJS_gameName="Super Bomberman 4";window.EJS_volume=0.8;<\/script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\/script></body></html>';
     frame=document.createElement("iframe");
     frame.title="Emulador Super Nintendo";
     frame.allow="autoplay; fullscreen; gamepad";
@@ -62,18 +69,24 @@
       },500);
     });
   }
-  function injectInput(button, pressed) {
+  function injectInput(button, pressed, seat=1) {
     if(!frame?.contentWindow) return false;
-    const keys={up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight",a:"x",b:"z",x:"s",y:"a",start:"Enter",select:"Shift"};
-    const key=keys[button];
+    const maps={
+      1:{up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight",a:"x",b:"z",x:"s",y:"a",start:"Enter",select:"Shift"},
+      2:{up:"i",down:"k",left:"j",right:"l",a:"o",b:"u",x:"y",y:"h",start:"p",select:"["},
+      3:{up:"w",down:"s",left:"a",right:"d",a:"e",b:"q",x:"r",y:"f",start:"t",select:"g"},
+      4:{up:"8",down:"2",left:"4",right:"6",a:"9",b:"7",x:"1",y:"3",start:"0",select:"5"}
+    };
+    const key=maps[Number(seat)]?.[button];
     if(!key)return false;
     try {
       const target=frame.contentDocument;
-      const event=new KeyboardEvent(pressed?"keydown":"keyup",{key,code:key==="ArrowUp"?"ArrowUp":key==="ArrowDown"?"ArrowDown":key==="ArrowLeft"?"ArrowLeft":key==="ArrowRight"?"ArrowRight":key==="Enter"?"Enter":key==="Shift"?"ShiftLeft":"Key"+key.toUpperCase(),bubbles:true,cancelable:true});
-      target.dispatchEvent(event);
-      frame.contentWindow.dispatchEvent(new KeyboardEvent(pressed?"keydown":"keyup",{key,bubbles:true,cancelable:true}));
+      const code=({ArrowUp:"ArrowUp",ArrowDown:"ArrowDown",ArrowLeft:"ArrowLeft",ArrowRight:"ArrowRight",Enter:"Enter",Shift:"ShiftLeft"})[key]||(/^[a-z]$/i.test(key)?"Key"+key.toUpperCase():/^[0-9]$/.test(key)?"Digit"+key:"");
+      const init={key,code,bubbles:true,cancelable:true};
+      target.dispatchEvent(new KeyboardEvent(pressed?"keydown":"keyup",init));
+      frame.contentWindow.dispatchEvent(new KeyboardEvent(pressed?"keydown":"keyup",init));
       return true;
-    } catch(e){console.warn("[Arcade] Não foi possível enviar comando ao emulador",e);return false;}
+    } catch(e){console.warn("[Arcade] Não foi possível enviar comando ao jogador "+seat,e);return false;}
   }
   function stop() {
     if(stream) stream.getTracks().forEach(track=>track.stop());
