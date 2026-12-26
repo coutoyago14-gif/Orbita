@@ -1,4 +1,4 @@
-const CACHE = "orbita-v22-arcade-ggpo-fullscreen-controls";
+const CACHE = "orbita-v23-arcade-seat-input";
 
 const SHELL = [
   "./",
